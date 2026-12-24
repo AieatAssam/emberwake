@@ -9,7 +9,7 @@ export function initInput() {
   addEventListener('keydown', (e) => {
     // stop page scrolling, but leave menu controls their native keys (sliders, checkboxes, buttons)
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && !e.target.closest?.('#screen')) e.preventDefault();
-    if (!keys.has(e.code)) pressed.add(e.code);
+    if (!e.repeat && !keys.has(e.code)) pressed.add(e.code); // a key held since a menu is not a new press
     keys.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code));

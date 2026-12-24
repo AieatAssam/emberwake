@@ -75,6 +75,8 @@ export class UI {
     this.lastInv = '';
     this.keyHandler = null;
     addEventListener('keydown', (e) => {
+      // browsers click a focused button again and again while Enter is held
+      if (e.repeat && e.code === 'Enter' && this.screen.contains(e.target)) e.preventDefault();
       if (!this.keyHandler) return;
       const press = e.code === 'Enter' || e.code === 'Space', leave = e.code === 'Escape' || e.code === 'KeyP';
       if (e.repeat && (press || leave)) return; // a held key must not run through one menu after another
@@ -183,7 +185,8 @@ export class UI {
         el.addEventListener('keydown', (ev) => {
           if (ev.key !== 'Enter' && ev.key !== ' ') return;
           ev.preventDefault();
-          el.click();
+          ev.stopPropagation(); // the click may close the menu, and the run must not see this Space as a Flare
+          if (!ev.repeat) el.click();
         });
       }
       el.addEventListener('click', (ev) => {
