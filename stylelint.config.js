@@ -4,8 +4,6 @@ export default {
   reportNeedlessDisables: true,
   reportInvalidScopeDisables: true,
   rules: {
-    // the stylesheet intentionally keeps compact one-line rule blocks for related game UI pieces
-    'declaration-block-single-line-max-declarations': null,
     // Safari still needs these prefixes (text gradients, masked chest rays, non-selectable game UI)
     'property-no-vendor-prefix': [true, { ignoreProperties: ['-webkit-user-select', '-webkit-background-clip', '-webkit-mask-image'] }],
     // flags unrelated components (e.g. `.lineup img` vs `.card.char img`) in this flat stylesheet;
