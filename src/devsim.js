@@ -476,7 +476,7 @@ export function install(startRun, getGame) {
       if (!opts.render) { g.render = () => {}; g.flash = () => {}; g.maxFx = g.baseFx = 0; } // no particles either: spawnFx bails at once
       ui.showLevelUp = (gg, pre) => draft(gg, pre || gg.buildChoices(), bot);
       ui.showChest = (gg, res) => gg.applyChest(res);
-      ui.showResults = () => {}; ui.showVictory = () => {};
+      ui.showResults = () => {}; ui.showVictory = () => {}; ui.showPause = () => {};
       ui.toast = () => {}; ui.hintPop = () => {}; ui.featPop = () => {}; ui.kindlePop = () => {};
       ui.updateHUD = () => {};
 

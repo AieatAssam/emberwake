@@ -7,8 +7,9 @@ let joyEl = null, knobEl = null;
 
 export function initInput() {
   addEventListener('keydown', (e) => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-    if (!keys.has(e.code)) pressed.add(e.code);
+    // stop page scrolling, but leave menu controls their native keys (sliders, checkboxes, buttons)
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && !e.target.closest?.('#screen')) e.preventDefault();
+    if (!e.repeat && !keys.has(e.code)) pressed.add(e.code); // a key held since a menu is not a new press
     keys.add(e.code);
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -97,7 +98,8 @@ export function padButtons() {
   padFlarePrev = flare; padPausePrev = pause;
   return r;
 }
-export function clearPressed() { pressed.clear(); }
+// a button still held when a menu closes must be released before it counts again
+export function clearPressed() { pressed.clear(); padFlarePrev = padPausePrev = true; }
 
 // Edge-triggered gamepad state for menu navigation (separate from in-run buttons)
 let menuPrev = {};

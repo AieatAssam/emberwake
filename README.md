@@ -189,6 +189,7 @@ npm install
 npm run dev     # local dev server
 npm run build   # static build in dist/ (relative paths, GitHub Pages ready)
 npm run lint    # ESLint + Stylelint + html-validate, all with --max-warnings 0
+npm run smoke   # boots the game and plays a short run; needs Playwright (see scripts/smoke.mjs)
 ```
 Layout: `src/game.js` (simulation and rendering), `src/weapons.js` (weapon behaviours), `src/data.js` (all content data), `src/tuning.js` (global balance knobs), `src/atlas.js` (procedural sprites), `src/palette.js` (the locked 72-swatch palette), `src/audio.js` (SFX, music), `src/ui.js` and `src/style.css` (menus and HUD), `src/input.js` (keyboard, gamepad, touch), `src/devsim.js` (dev-only bots).
 

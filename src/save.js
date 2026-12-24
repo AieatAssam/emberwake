@@ -1,3 +1,5 @@
+import { DIFFICULTY, STAGES } from './data.js';
+
 const KEY = 'emberwake_save_v1';
 
 const DEFAULT = {
@@ -28,18 +30,33 @@ const DEFAULT = {
   settings: { muted: false, music: true, numbers: true, shake: true, lowfx: false, haptics: true, difficulty: 'normal', volume: 100, musicVolume: 100 },
 };
 
-export const save = load();
+// Old, hand-edited or damaged saves: keep every value that is usable and replace only what is not.
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = (v, def = 0) => { const n = typeof v === 'string' && v.trim() ? Number(v) : v; return Number.isFinite(n) ? n : def; };
+const mapOf = (v, fix) => Object.fromEntries(Object.entries(isObj(v) ? v : {}).map(([k, x]) => [k, fix(x, k)]).filter(([, x]) => x !== undefined));
+// same keys and types as `def`; anything else falls back to the default
+const like = (def, v) => {
+  if (typeof def === 'number') return num(v, def);
+  if (isObj(def)) return { ...(isObj(v) ? v : {}), ...mapOf(def, (d, k) => like(d, isObj(v) ? v[k] : undefined)) };
+  return typeof v === typeof def ? v : def;
+};
+const COUNTS = ['meta', 'eternal', 'heatMax', 'heatSel', 'objBest', 'milestones'];
 
 function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      return { ...structuredClone(DEFAULT), ...s, feats: s.feats || {}, stages: { gloam: true, ...(s.stages || {}) }, heatMax: s.heatMax || {}, seen: s.seen || {}, daily: s.daily || {}, hints: s.hints || {}, records: s.records || {}, skins: s.skins || {}, seals: s.seals || {}, stageBearers: s.stageBearers || {}, objBest: s.objBest || {}, objDone: s.objDone || {}, items: s.items || {}, milestones: s.milestones || {}, eternal: s.eternal || {}, heatSel: s.heatSel || {}, settings: { ...DEFAULT.settings, ...(s.settings || {}) } };
-    }
-  } catch { /* storage unavailable */ }
-  return structuredClone(DEFAULT);
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* storage unavailable or not JSON */ }
+  const s = like(DEFAULT, raw);
+  for (const k of COUNTS) s[k] = mapOf(s[k], (v) => num(v));
+  s.records = mapOf(s.records, (r, k) => (isObj(r) ? like(k.startsWith('stage:') ? { time: 0, heatWon: -1, wins: 0 } : { runs: 0, wins: 0, time: 0 }, r) : undefined));
+  s.daily = mapOf(s.daily, (d) => (isObj(d) ? like({ time: 0, kills: 0 }, d) : undefined));
+  s.seals = mapOf(s.seals, (x) => (isObj(x) ? x : undefined));
+  s.stageBearers = mapOf(s.stageBearers, (x) => (Array.isArray(x) ? x : undefined));
+  if (!Object.hasOwn(DIFFICULTY, s.settings.difficulty)) s.settings.difficulty = 'normal';
+  if (!Object.hasOwn(STAGES, s.lastStage)) s.lastStage = 'gloam';
+  return s;
 }
+
+export const save = load();
 
 export function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* ignore */ }

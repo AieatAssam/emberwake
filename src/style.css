@@ -133,7 +133,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); 
 
 @keyframes embers { from { background-position: 0 0; } to { background-position: 0 -600px; } }
 
-.title-wrap { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.title-wrap { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 100%; }
 .logo { font-family: var(--display); font-weight: 900; font-size: clamp(44px, 11vw, 110px); letter-spacing: clamp(4px, 1.4vw, 14px); background: linear-gradient(180deg, var(--pal-ember-h) 10%, var(--pal-ember-l) 45%, var(--pal-ember) 75%, var(--pal-ember-d)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(var(--glow-2)); position: relative; line-height: 1; }
 .ember-dot { position: absolute; left: 50%; top: -18px; width: 14px; height: 14px; border-radius: var(--r-pill); background: var(--pal-ember-h); box-shadow: var(--glow-2), var(--glow-3); animation: flicker 1.6s infinite alternate; }
 
@@ -366,8 +366,8 @@ table.dmg img { width: 26px; height: 26px; border-radius: var(--r-sm); display: 
 .heat-btn.on { background: linear-gradient(180deg, var(--pal-hfire), var(--pal-hfire-b)); border-color: var(--pal-ember-l); color: var(--pal-wood-d); --glow-c: var(--pal-hfire); box-shadow: var(--glow-1); }
 
 /* title lineup */
-.lineup { display: flex; gap: clamp(2px, 1.5vw, 14px); justify-content: center; align-items: flex-end; margin-top: -4px; }
-.lineup img { width: clamp(44px, 8vw, 84px); height: auto; --glow-c: var(--c); filter: drop-shadow(var(--glow-1)); animation: bob 2.4s ease-in-out infinite; }
+.lineup { display: flex; gap: clamp(2px, 1.5vw, 14px); justify-content: center; align-items: flex-end; margin-top: -4px; max-width: 100%; }
+.lineup img { min-width: 0; width: clamp(44px, 8vw, 84px); height: auto; --glow-c: var(--c); filter: drop-shadow(var(--glow-1)); animation: bob 2.4s ease-in-out infinite; }
 .lineup img.locked { filter: brightness(0) drop-shadow(var(--glow-1)); opacity: .7; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }

@@ -69,20 +69,27 @@ if (import.meta.env.DEV) {
   import('./audio.js').then((a) => { window.__audio = a.audioDebug; });
 }
 
-addEventListener('resize', () => game && game.resize());
+// Pixi resizes itself a frame late, so resize it now or the run keeps the old screen size
+addEventListener('resize', () => { app.resize(); if (game) game.resize(); });
 addEventListener('keydown', (e) => {
-  if (!game || game.dead) return;
+  if (!game || game.dead || e.repeat) return;
   if ((e.code === 'Escape' || e.code === 'KeyP') && !ui.modalOpen) { e.preventDefault(); ui.showPause(game); }
 });
+function pauseRun() { if (game && !ui.modalOpen && !game.dead) ui.showPause(game); }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && game) holdAwake(true);
-  if (document.hidden && game && !ui.modalOpen && !game.dead) ui.showPause(game);
+  if (document.hidden) pauseRun();
 });
+// another window took the keyboard: the run must not go on without its player
+addEventListener('blur', pauseRun);
 
 app.ticker.add((ticker) => {
   const dt = Math.min(ticker.deltaMS / 1000, 1 / 30);
   if (!game) return;
-  if (padButtons().pause && !ui.modalOpen && !game.dead) ui.showPause(game);
+  // read the pad once per frame: a second read would swallow the press
+  const pad = padButtons();
+  if (pad.pause) pauseRun();
+  else if (pad.flare && !ui.modalOpen) game.triggerFlare();
   if (!ui.modalOpen) game.update(dt);
   else consumePressed('Space');
   game.render(ui.modalOpen ? 0 : dt);

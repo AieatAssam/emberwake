@@ -10,7 +10,7 @@ import { sfx, setIntensity, setBoss, setHollow, fadeMusic } from './audio.js';
 import { buzz } from './haptics.js';
 import { TUNE } from './tuning.js';
 import { makeObjective } from './objectives.js';
-import { moveVector, consumePressed, padButtons } from './input.js';
+import { moveVector, consumePressed } from './input.js';
 import { save, persist } from './save.js';
 
 const TAU = Math.PI * 2;
@@ -128,6 +128,8 @@ class Grid {
 }
 
 let uidCounter = 1;
+// screen overlays, the same in every run
+let vignetteTex = null, edgeTex = null;
 
 export class Game {
   constructor(app, ui, charId, stageId = 'gloam', opts = {}) {
@@ -146,7 +148,7 @@ export class Game {
     this.root = new Container();
     app.stage.addChild(this.root);
 
-    const groundTex = Texture.from(makeGroundCanvas(this.stage.ground));
+    const groundTex = this.groundTex = Texture.from(makeGroundCanvas(this.stage.ground));
     groundTex.source.addressMode = 'repeat';
     this.ground = new TilingSprite({ texture: groundTex, width: app.screen.width, height: app.screen.height });
     this.ground.tint = this.stage.tint;
@@ -201,9 +203,10 @@ export class Game {
     this.world.addChild(this.hpBar);
     this.L.nums = new Layer(this.world);
 
-    this.vignette = new Sprite(Texture.from(makeVignetteCanvas()));
+    vignetteTex ||= Texture.from(makeVignetteCanvas());
+    edgeTex ||= Texture.from(makeEdgeGlowCanvas());
+    this.vignette = new Sprite(vignetteTex);
     this.root.addChild(this.vignette);
-    const edgeTex = Texture.from(makeEdgeGlowCanvas());
     this.hurtVignette = new Sprite(edgeTex);
     this.hurtVignette.tint = PAL.HURT; this.hurtVignette.alpha = 0; this.hurtVignette.blendMode = 'add';
     this.root.addChild(this.hurtVignette);
@@ -378,7 +381,7 @@ export class Game {
   buildChoices() {
     const opts = [];
     const nWeapons = this.weapons.length, nPassives = Object.keys(this.passives).length;
-    for (const w of this.weapons) if (!w.fused && w.level < MAX_WEAPON_LEVEL) opts.push({ kind: 'weapon', id: w.id, weight: 1.6 });
+    for (const w of this.weapons) if (!w.fused && w.level < MAX_WEAPON_LEVEL && !this.banished.has(w.id)) opts.push({ kind: 'weapon', id: w.id, weight: 1.6 });
     if (nWeapons < MAX_WEAPONS) for (const id in WEAPONS) {
       if (this.banished.has(id) || !itemOpen(save, id)) continue;
       if (this.weapons.some((w) => w.id === id)) continue;
@@ -457,7 +460,13 @@ export class Game {
   rollChest(minItems = 1, fixed = false) {
     const n = fixed ? minItems : this.chestCount(minItems);
     const items = [];
-    for (const fid of this.availableFusions()) { if (items.length >= n) break; items.push({ kind: 'fusion', id: fid }); }
+    const used = new Set(); // two recipes can share a parent, and the first fusion consumes it
+    for (const fid of this.availableFusions()) {
+      if (items.length >= n) break;
+      if (FUSIONS[fid].parents.some((p) => used.has(p))) continue;
+      for (const p of FUSIONS[fid].parents) used.add(p);
+      items.push({ kind: 'fusion', id: fid });
+    }
     let guard = 0;
     while (items.length < n && guard++ < 40) {
       const pool = [];
@@ -644,7 +653,7 @@ export class Game {
     e.alive = false;
     this.L.enemies.kill(e.p);
     if (e.glow) this.L.glowUnder.kill(e.glow);
-    if (this.boss === e) this.boss = null;
+    if (this.boss === e) this.boss = this.enemies.find((x) => x.alive && x.boss) || null; // an earlier boss may still live
     if (this.bossFlash) this.bossFlash.visible = false;
   }
 
@@ -763,7 +772,7 @@ export class Game {
       this.shockwave(x, y, PAL.WHITE, 1000, 1);
       sfx.boom(); buzz([60, 40, 120], 0);
       if (!this.rm) this.hitStop = Math.max(this.hitStop, 0.08);
-      if (e.d.final && !this.victory) { this.victory = true; this.hollowAt = Math.min(this.hollowAt, this.time + 120); this.hollowWarned = false; setTimeout(() => this.ui.showVictory(this), 1800); }
+      if (e.d.final && !this.victory && !this.dead) { this.victory = true; this.hollowAt = Math.min(this.hollowAt, this.time + 120); this.hollowWarned = false; this.victoryT = 1.8; }
       return;
     }
     if (e.elite) {
@@ -1075,11 +1084,16 @@ export class Game {
     sfx.death(); sfx.deathStinger(); fadeMusic(1.2); buzz([80, 40, 200], 0);
     this.burst(P.x, P.y, 80, [PAL.EMBER, PAL.EMBER_L, PAL.WHITE], 400, 1);
     this.playerSprite.visible = false;
-    setTimeout(() => this.ui.showResults(this, false), 1400);
+    const win = this.wonUnbanked;
+    setTimeout(() => this.ui.showResults(this, win), 1400);
   }
+
+  // the Tyrant is down but the player has not been asked yet whether to bank the win or play on
+  get wonUnbanked() { return this.victory && !this.endless; }
 
   // ---------- flare (character ultimate) ----------
   triggerFlare(kind = this.char.flare, free = false) {
+    if (this.dead) return;
     if (!free) { if (this.flare < 100) return; this.flare = 0; }
     const P = this.player;
     sfx.flare(kind); buzz([40, 30, 90], 0);
@@ -1187,7 +1201,7 @@ export class Game {
     pr.hits.clear();
     pr.p = p; pr.layer = o.layer || this.L.projAdd; pr.x = o.x; pr.y = o.y; pr.vx = o.vx; pr.vy = o.vy;
     pr.life = o.life; pr.max = o.life; pr.dmg = o.dmg; pr.pierce = o.pierce || 1; pr.r = o.r || 8; pr.w = o.w || null;
-    pr.rehit = o.rehit || 0; pr.homing = o.homing || 0; pr.target = o.target || null; pr.explode = o.explode || 0;
+    pr.rehit = o.rehit || 0; pr.homing = o.homing || 0; pr.target = o.target || null; pr.targetUid = o.target ? o.target.uid : 0; pr.explode = o.explode || 0;
     pr.freeze = o.freeze || 0; pr.slow = o.slow || 0; pr.knock = o.knock || 0; pr.spin = o.spin || 0;
     pr.faceVel = !!o.faceVel; pr.returnTo = !!o.returnTo; pr.retT = o.retT || 0; pr.curve = o.curve || 0;
     pr.trail = o.trail || 0; pr.trailTint = o.trailTint ?? PAL.WHITE; pr.trailT = 0; pr.alive = true;
@@ -1224,7 +1238,11 @@ export class Game {
       }
       // steering
       if (pr.homing) {
-        if (!pr.target || !pr.target.alive) pr.target = this.nearestEnemy(pr.x, pr.y, 500);
+        // enemy objects are pooled: the same object with another uid is a new foe, often far off-screen
+        if (!pr.target || !pr.target.alive || pr.target.uid !== pr.targetUid) {
+          pr.target = this.nearestEnemy(pr.x, pr.y, 500);
+          pr.targetUid = pr.target ? pr.target.uid : 0;
+        }
         if (pr.target) {
           const dx = pr.target.x - pr.x, dy = pr.target.y - pr.y, dl = Math.hypot(dx, dy) || 1;
           const t = Math.min(1, pr.homing * dt);
@@ -1291,8 +1309,6 @@ export class Game {
 
     // input
     if (consumePressed('Space') || consumePressed('KeyE')) this.triggerFlare();
-    const pad = padButtons();
-    if (pad.flare) this.triggerFlare();
     if (!this.dead) {
       const mv = moveVector();
       if (P.chillT > 0) P.chillT -= dt;
@@ -1351,8 +1367,11 @@ export class Game {
     this.updateDecor();
     pf.fx += now() - t0;
 
+    // the victory screen waits for the kill to play out, and for any draft or chest already open
+    if (this.victoryT > 0) this.victoryT -= rawDt;
+    if (this.wonUnbanked && this.victoryT <= 0 && !this.dead && !this.ui.modalOpen) this.ui.showVictory(this);
     // level-ups (pause & draft)
-    if (this.pendingLevels > 0 && !this.dead && !this.ui.modalOpen) {
+    else if (this.pendingLevels > 0 && !this.dead && !this.ui.modalOpen) {
       this.pendingLevels--;
       const choices = this.buildChoices();
       if (choices.every((c) => c.kind === 'overcharge' || c.kind === 'heal' || c.kind === 'cinderBag')) {
@@ -1792,12 +1811,12 @@ export class Game {
         this.enemyShot(e.x, e.y, Math.cos(a) * 190, Math.sin(a) * 190, e.dmg * 0.45);
       }
       this.shockwave(e.x, e.y, PAL.HEYE, 300, 0.5);
-      this._shotSrc = null;
       if (Math.random() < 0.5) for (let k = 0; k < 3; k++) {
         const sp = this.spawnPointOffscreen();
         this.spawnEnemy('sentinel', sp.x, sp.y, { force: true });
       }
     }
+    this._shotSrc = null;
   }
 
   enemyShot(x, y, vx, vy, dmg, tex = T.orb, scale = 1.3) {
@@ -2325,6 +2344,7 @@ export class Game {
 
   destroy() {
     this.root.destroy({ children: true });
+    this.groundTex.destroy(true); // painted per run; Pixi's cache would keep it forever
   }
 }
 

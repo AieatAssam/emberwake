@@ -47,6 +47,9 @@ function ringOfFoes(g, scale = 1) {
   g.runEvent({ type: 'ring', enemy: pool[(Math.random() * pool.length) | 0], count: Math.round((16 + Math.floor(g.time / 40)) * scale) });
 }
 
+// new tasks wait out a boss fight, except the Tyrant's: its ward only lifts once the tasks are done
+const duel = (g) => g.boss && !g.boss.d.final;
+
 function base(g, cfg) {
   return { cfg, n: cfg.n, count: 0, done: false, doneAt: null, exempt: false, title: cfg.title };
 }
@@ -69,7 +72,7 @@ function kindle(g, cfg) {
   let stone = null;
   o.update = (dt) => {
     const P = g.player;
-    if (!stone && o.count < o.n && g.time >= cfg.at[o.count] && !g.boss) {
+    if (!stone && o.count < o.n && g.time >= cfg.at[o.count] && !duel(g)) {
       const s = cfg.dirs ? { x: Math.cos(cfg.dirs[o.count]) * cfg.dist, y: Math.sin(cfg.dirs[o.count]) * cfg.dist } : spot(P, 700, 1100);
       stone = { x: s.x, y: s.y, r: 160, prog: 0, t: 0, spr: addSpr(g, 'waystone0', s.x, s.y) };
       g.ui.toast(cfg.dirs ? 'A WAYMARK STIRS far across the wilds: follow the arrow' : 'A WAYSTONE STIRS: follow the arrow', 'pickup');
@@ -123,7 +126,7 @@ function nests(g, cfg) {
   let spawned = 0, relief = 0;
   o.update = (dt) => {
     const P = g.player;
-    while (spawned < o.n && g.time >= cfg.at[spawned] && !g.boss) {
+    while (spawned < o.n && g.time >= cfg.at[spawned] && !duel(g)) {
       const s = spot(P, 600, 900);
       const e = g.spawnEnemy('forge', s.x, s.y, { force: true });
       if (!e) break;
@@ -148,6 +151,7 @@ function nests(g, cfg) {
   };
   o.onKill = (e) => {
     if (!e.d.nest) return;
+    forges.splice(forges.indexOf(e), 1); // enemy objects are pooled: this one soon returns as something else
     relief = 30;
     g.dropPickup('magnet', e.x, e.y, 1);
     g.burst(e.x, e.y, 60, [PAL.HFIRE, PAL.BOG_L, PAL.WHITE], 520, 1.1);
@@ -187,7 +191,7 @@ function carry(g, cfg) {
     const P = g.player;
     o.exempt = false;
     if (state === 'wait') {
-      if (o.count < o.n && g.time >= cfg.at[o.count] && !g.boss) {
+      if (o.count < o.n && g.time >= cfg.at[o.count] && !duel(g)) {
         const s = spot(P, 280, 480);
         stone = { x: s.x, y: s.y, r: 70, spr: addSpr(g, 'hearthstone', s.x, s.y) };
         flameSpr = addSpr(g, 'heartflame', s.x, s.y - 26, 0.5);
@@ -264,7 +268,7 @@ function purge(g, cfg) {
   let made = 0, nextT = cfg.at || 120;
   o.update = (dt) => {
     const P = g.player;
-    if (made < o.n && pools.length < 2 && g.time >= nextT && !g.boss) {
+    if (made < o.n && pools.length < 2 && g.time >= nextT && !duel(g)) {
       const s = spot(P, 900, 1400);
       pools.push({ x: s.x, y: s.y, r: 150, prog: 0, spawnT: 6, spr: addSpr(g, 'rotpool', s.x, s.y, 0.5, 2.4) });
       made++;
@@ -330,7 +334,7 @@ function escort(g, cfg) {
       pil = { x: s.x + 40, y: s.y + 20, hp: 150, max: 150, spr: addSpr(g, 'pilgrim0', s.x + 40, s.y + 20), dir: 1, walkT: 0 };
       return;
     }
-    if (!legStarted && o.count < o.n && g.time >= cfg.at[o.count] && !g.boss) {
+    if (!legStarted && o.count < o.n && g.time >= cfg.at[o.count] && !duel(g)) {
       const a = Math.random() * TAU;
       targetC = { x: chapel.x + Math.cos(a) * 1600, y: chapel.y + Math.sin(a) * 1600, spr: null };
       targetC.spr = addSpr(g, 'chapel', targetC.x, targetC.y);
@@ -398,24 +402,25 @@ function escort(g, cfg) {
 // ---------- MARKED: slay the golden Sun-Bearers and gather their shards (Glass Dunes) ----------
 function marked(g, cfg) {
   const o = base(g, cfg);
-  const bearers = [];
+  let bearers = []; // { e, uid }: enemy objects are pooled, so a dead bearer may already be another foe
+  const live = () => bearers.filter((b) => b.e.alive && b.e.uid === b.uid);
   let nextT = cfg.first || 90, warned = false;
   o.update = (dt) => {
     nextT -= dt;
-    for (let i = bearers.length - 1; i >= 0; i--) if (!bearers[i].alive) bearers.splice(i, 1);
-    if (nextT <= 0 && bearers.length < 2 && o.count < o.n && !g.boss) {
+    bearers = live();
+    if (nextT <= 0 && bearers.length < 2 && o.count < o.n && !duel(g)) {
       nextT = cfg.every || 60;
       const sp = g.spawnPointOffscreen(80);
       const e = g.spawnEnemy('sunbearer', sp.x, sp.y, { force: true, life: 30 });
       if (e) {
-        bearers.push(e);
+        bearers.push({ e, uid: e.uid });
         if (!warned) { warned = true; g.ui.toast('A SUN-BEARER SCURRIES BY: slay it for a shard', 'pickup'); }
         sfx.thief();
       }
     }
   };
   o.onKill = (e) => {
-    if (e.d.sunbearer || (e.boss && !e.d.final)) {
+    if (!o.done && (e.d.sunbearer || (e.boss && !e.d.final))) {
       const pk = g.dropPickup('sunshard', e.x, e.y, 1);
       if (pk) pk.exp = g.time + 20;
       g.ui.toast('A SUN-SHARD FALLS: grab it before it fades', 'pickup');
@@ -425,7 +430,7 @@ function marked(g, cfg) {
     g.burst(g.player.x, g.player.y, 30, [PAL.EMBER_L, PAL.WHITE], 360, 0.9);
     g.shockwave(g.player.x, g.player.y, PAL.EMBER_L, 260, 0.4);
     g.heal(g.stats.maxHp * 0.06, false);
-    bump(o, g, 'SUN-SHARD');
+    if (!o.done) bump(o, g, 'SUN-SHARD');
   };
   o.spawnMul = () => 1;
   o.slowAt = () => 1;
@@ -437,14 +442,14 @@ function marked(g, cfg) {
     for (const p of s) soon = Math.min(soon, p.exp - g.time);
     return {
       title: o.title, count: `${o.count}/${o.n}`, prog: Number.isFinite(soon) ? Math.max(0, soon / 20) : 0,
-      sub: s.length ? `Walk over the shard before it fades (${Math.ceil(soon)}s)` : bearers.length ? 'Slay the golden Sun-Bearer: it flees' : `Sun-Bearers scurry by every minute: next in ${fmt(Math.max(0, nextT))}`,
+      sub: s.length ? `Walk over the shard before it fades (${Math.ceil(soon)}s)` : live().length ? 'Slay the golden Sun-Bearer: it flees' : `Sun-Bearers scurry by every minute: next in ${fmt(Math.max(0, nextT))}`,
       state: s.length && soon < 8 ? 'warn' : '',
     };
   };
-  o.targets = () => [...shards(), ...bearers.filter((e) => e.alive)];
+  o.targets = () => [...shards(), ...live().map((b) => b.e)];
   o.botTargets = () => [
     ...shards().map((p) => ({ x: p.x, y: p.y, r: 30, v: 7, camp: false, k: p })),
-    ...bearers.filter((e) => e.alive).map((e) => ({ x: e.x, y: e.y, r: 200, v: 3.5, camp: false, k: e })),
+    ...live().map(({ e }) => ({ x: e.x, y: e.y, r: 200, v: 3.5, camp: false, k: e })),
   ];
   o.draw = (gfx) => {
     for (const p of shards()) gfx.circle(p.x, p.y, 26).stroke({ color: PAL.EMBER_L, width: 3, alpha: 0.4 + 0.3 * Math.sin(g.time * 8) });
@@ -459,7 +464,7 @@ function defend(g, cfg) {
   let lh = null;
   o.update = (dt) => {
     const P = g.player;
-    if (!lh && o.count < o.n && g.time >= at[o.count] && !g.boss) {
+    if (!lh && o.count < o.n && g.time >= at[o.count] && !duel(g)) {
       const s = spot(P, 380, 520);
       lh = { x: s.x, y: s.y, r: 190, hp: cfg.hp, t: cfg.dur, spr: addSpr(g, 'lighthouse', s.x, s.y, 0.95, 1.5) };
       g.ui.toast('THE STORM BREAKS: hold the lighthouse', 'warn');
