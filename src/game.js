@@ -1201,7 +1201,7 @@ export class Game {
     pr.hits.clear();
     pr.p = p; pr.layer = o.layer || this.L.projAdd; pr.x = o.x; pr.y = o.y; pr.vx = o.vx; pr.vy = o.vy;
     pr.life = o.life; pr.max = o.life; pr.dmg = o.dmg; pr.pierce = o.pierce || 1; pr.r = o.r || 8; pr.w = o.w || null;
-    pr.rehit = o.rehit || 0; pr.homing = o.homing || 0; pr.target = o.target || null; pr.explode = o.explode || 0;
+    pr.rehit = o.rehit || 0; pr.homing = o.homing || 0; pr.target = o.target || null; pr.targetUid = o.target ? o.target.uid : 0; pr.explode = o.explode || 0;
     pr.freeze = o.freeze || 0; pr.slow = o.slow || 0; pr.knock = o.knock || 0; pr.spin = o.spin || 0;
     pr.faceVel = !!o.faceVel; pr.returnTo = !!o.returnTo; pr.retT = o.retT || 0; pr.curve = o.curve || 0;
     pr.trail = o.trail || 0; pr.trailTint = o.trailTint ?? PAL.WHITE; pr.trailT = 0; pr.alive = true;
@@ -1238,7 +1238,11 @@ export class Game {
       }
       // steering
       if (pr.homing) {
-        if (!pr.target || !pr.target.alive) pr.target = this.nearestEnemy(pr.x, pr.y, 500);
+        // enemy objects are pooled: the same object with another uid is a new foe, often far off-screen
+        if (!pr.target || !pr.target.alive || pr.target.uid !== pr.targetUid) {
+          pr.target = this.nearestEnemy(pr.x, pr.y, 500);
+          pr.targetUid = pr.target ? pr.target.uid : 0;
+        }
         if (pr.target) {
           const dx = pr.target.x - pr.x, dy = pr.target.y - pr.y, dl = Math.hypot(dx, dy) || 1;
           const t = Math.min(1, pr.homing * dt);
