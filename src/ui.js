@@ -74,7 +74,16 @@ export class UI {
     this.modalOpen = false;
     this.lastInv = '';
     this.keyHandler = null;
-    addEventListener('keydown', (e) => this.keyHandler && this.keyHandler(e));
+    addEventListener('keydown', (e) => {
+      if (!this.keyHandler) return;
+      const press = e.code === 'Enter' || e.code === 'Space', leave = e.code === 'Escape' || e.code === 'KeyP';
+      if (e.repeat && (press || leave)) return; // a held key must not run through one menu after another
+      // a focused control handles its own Enter/Space (it may already be detached by its own re-render)
+      const control = press && e.target.closest?.('button, input, [data-a]');
+      if (control && !this.hud.contains(control)) return;
+      if (leave) e.stopImmediatePropagation(); // or main.js would see the menu closed and pause again
+      this.keyHandler(e);
+    });
     $('#pausebtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game && !this.modalOpen) this.showPause(this.game); });
     $('#flarebtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.game && this.game.triggerFlare(); });
     this.padIdx = 0;
@@ -85,8 +94,8 @@ export class UI {
 
   // Gamepad menu navigation: D-pad/stick moves a highlight over clickable elements, A selects, B backs out
   padNav() {
+    const m = padMenu(); // read every frame, so a button held since before the menu opened is not a new press
     if (!this.modalOpen) return;
-    const m = padMenu();
     if (!(m.up || m.down || m.left || m.right || m.a || m.b)) return;
     const els = [...this.screen.querySelectorAll('[data-a], input[type=checkbox]')].filter((el) => el.offsetParent && !el.disabled);
     if (!els.length) return;
@@ -111,8 +120,16 @@ export class UI {
   }
 
   open(html, cls = '') {
+    // a re-render (buying, picking, rerolling) keeps the keyboard focus and gamepad highlight where they were
+    const sig = (el) => el && JSON.stringify([el.dataset.a, el.dataset.id, el.dataset.h, el.dataset.k, el.dataset.d, el.dataset.i]);
+    const focus = sig(this.screen.querySelector(':focus-visible')), pad = sig(this.screen.querySelector('.pad-focus'));
     this.screen.className = 'show ' + cls;
     this.screen.innerHTML = html;
+    if (focus || pad) for (const el of this.screen.querySelectorAll('[data-a], [data-d], input')) {
+      const s = sig(el);
+      if (s === pad) el.classList.add('pad-focus');
+      if (s === focus) { if (el.tagName === 'DIV') el.tabIndex = 0; el.focus({ preventScroll: true }); }
+    }
     this.modalOpen = true;
     if (this.game) this.game.paused = true;
     this.screen.querySelectorAll('button, .card').forEach((b) => b.addEventListener('pointerenter', () => sfx.hover()));
@@ -362,7 +379,7 @@ export class UI {
         },
         refund: () => {
           let back = 0;
-          for (const id in save.meta) { const m = META[id]; for (let i = 0; i < save.meta[id]; i++) back += Math.round(m.cost * (1 + i * 0.6)); }
+          for (const id in save.meta) { const m = META[id]; if (!m) continue; for (let i = 0; i < save.meta[id]; i++) back += Math.round(m.cost * (1 + i * 0.6)); }
           save.cinders += back; save.meta = {}; persist(); render();
         },
       });
@@ -426,6 +443,7 @@ export class UI {
 
   showSettings(fromPause = false) {
     const st = save.settings;
+    const applyAudio = () => { const a = save.settings; setVolumes(a.volume / 100, a.musicVolume / 100); setMuted(a.muted); setMusic(a.music); };
     const t = (k, label) => `<label class="toggle"><input type="checkbox" data-k="${k}" ${st[k] ? 'checked' : ''}><span>${label}</span></label>`;
     this.open(`
       <div class="panel">
@@ -443,17 +461,17 @@ export class UI {
     this.screen.querySelectorAll('button[data-d]').forEach((el) => el.addEventListener('click', () => { st.difficulty = el.dataset.d; persist(); sfx.select(); this.showSettings(fromPause); }));
     this.screen.querySelectorAll('input[data-v]').forEach((el) => el.addEventListener('input', () => {
       st[el.dataset.v] = +el.value; el.nextElementSibling.textContent = el.value + '%'; persist();
-      setVolumes(st.volume / 100, st.musicVolume / 100);
+      applyAudio();
     }));
     this.screen.querySelectorAll('input[data-k]').forEach((el) => el.addEventListener('change', () => {
       st[el.dataset.k] = el.checked; persist();
-      setMuted(st.muted); setMusic(st.music);
+      applyAudio();
     }));
     this.bind({
       back: () => (fromPause ? this.showPause(this.game) : this.showTitle()),
       fs: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); },
       // eslint-disable-next-line no-alert -- deliberate native confirmation for an irreversible wipe
-      wipe: () => { if (confirm('Erase all progress?')) { resetSave(); this.showTitle(); } },
+      wipe: () => { if (confirm('Erase all progress?')) { resetSave(); applyAudio(); this.showTitle(); } },
     });
     this.keyHandler = (e) => { if (e.code === 'Escape') (fromPause ? this.showPause(this.game) : this.showTitle()); };
   }
@@ -771,7 +789,7 @@ export class UI {
     this.bind({
       resume: () => this.close(),
       settings: () => this.showSettings(true),
-      quit: () => { this.close(); this.showResults(g, false, true); },
+      quit: () => { this.close(); this.showResults(g, g.wonUnbanked, true); },
     });
     this.keyHandler = (e) => { if (e.code === 'Escape' || e.code === 'KeyP') this.close(); };
   }
@@ -896,7 +914,7 @@ export class UI {
           </div>
         </div>
       </div>`, 'dim');
-    const charId = g.charId;
+    const again = () => { this.close(); if (g.daily) this.h.startRun(g.daily.charId, g.daily.stageId, { daily: g.daily }); else this.h.startRun(g.charId); };
     this.bind({
       share: (el) => {
         const c = CHARACTERS[g.charId], stage = STAGES[g.stageId];
@@ -911,11 +929,11 @@ export class UI {
         if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, manual);
         else manual();
       },
-      again: () => { this.close(); g.daily ? this.h.startRun(g.daily.charId, g.daily.stageId, { daily: g.daily }) : this.h.startRun(charId); },
+      again,
       hearth: () => { this.h.quitToTitle(); this.showHearth(); },
       title: () => { this.h.quitToTitle(); this.showTitle(); },
     });
-    this.keyHandler = (e) => { if (e.code === 'Enter') { this.close(); this.h.startRun(charId); } };
+    this.keyHandler = (e) => { if (e.code === 'Enter') again(); };
   }
 }
 
