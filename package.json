@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "balance": "node scripts/balance.mjs",
     "contrast": "node scripts/contrast.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "lint:js": "eslint . --max-warnings 0",
     "lint:css": "stylelint \"src/**/*.css\" --max-warnings 0",
     "lint:html": "html-validate index.html --max-warnings 0",
