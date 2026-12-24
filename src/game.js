@@ -128,6 +128,8 @@ class Grid {
 }
 
 let uidCounter = 1;
+// screen overlays, the same in every run
+let vignetteTex = null, edgeTex = null;
 
 export class Game {
   constructor(app, ui, charId, stageId = 'gloam', opts = {}) {
@@ -146,7 +148,7 @@ export class Game {
     this.root = new Container();
     app.stage.addChild(this.root);
 
-    const groundTex = Texture.from(makeGroundCanvas(this.stage.ground));
+    const groundTex = this.groundTex = Texture.from(makeGroundCanvas(this.stage.ground));
     groundTex.source.addressMode = 'repeat';
     this.ground = new TilingSprite({ texture: groundTex, width: app.screen.width, height: app.screen.height });
     this.ground.tint = this.stage.tint;
@@ -201,9 +203,10 @@ export class Game {
     this.world.addChild(this.hpBar);
     this.L.nums = new Layer(this.world);
 
-    this.vignette = new Sprite(Texture.from(makeVignetteCanvas()));
+    vignetteTex ||= Texture.from(makeVignetteCanvas());
+    edgeTex ||= Texture.from(makeEdgeGlowCanvas());
+    this.vignette = new Sprite(vignetteTex);
     this.root.addChild(this.vignette);
-    const edgeTex = Texture.from(makeEdgeGlowCanvas());
     this.hurtVignette = new Sprite(edgeTex);
     this.hurtVignette.tint = PAL.HURT; this.hurtVignette.alpha = 0; this.hurtVignette.blendMode = 'add';
     this.root.addChild(this.hurtVignette);
@@ -2337,6 +2340,7 @@ export class Game {
 
   destroy() {
     this.root.destroy({ children: true });
+    this.groundTex.destroy(true); // painted per run; Pixi's cache would keep it forever
   }
 }
 
