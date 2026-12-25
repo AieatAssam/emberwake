@@ -36,6 +36,7 @@ Emberwake is a browser **bullet-heaven survival roguelite** in the vein of *Vamp
 ## What makes it Emberwake
 - **Kindle** — kills feed a streak multiplier (up to x2.5 cinders, half-strength XP bonus). Stop killing and it gutters out. First reaching tiers 3, 4 and 6 in a run also drops a Flare charge, a Magnet and a Chest.
 - **Flare** — each Bearer has a unique ultimate charged by kills (SPACE / gamepad A / touch button).
+- **Dash** — a short burst through the horde every 3 seconds. It shoves foes aside and nothing can hit you mid-dash, but it deals no damage: use it to escape, or to reach something worth the risk.
 - **Ascension** — two max-level partner weapons fuse at a chest into one Ascended weapon, *freeing a slot*.
 - **Dark Pacts** — rare draft cards that trade danger for permanent power.
 - **Totems** — breakable obelisks hiding magnets, bombs, frost, healing and flare charge.
@@ -166,11 +167,11 @@ Pick a difficulty in **Settings** or from the Bearer-select screen (it applies t
 ![Settings](docs/img/settings.png)
 
 ## Controls
-| | Move | Flare | Pause | Draft |
-|---|---|---|---|---|
-| **Keyboard** | WASD / arrows | SPACE | ESC or P | 1–4 pick · R reroll · B banish · X skip |
-| **Touch** | Drag anywhere (floating stick) | ✹ button | II button | Tap |
-| **Gamepad** | Left stick / D-pad | A or RB | Start | D-pad + A |
+| | Move | Flare | Dash | Pause | Draft |
+|---|---|---|---|---|---|
+| **Keyboard** | WASD / arrows | SPACE | SHIFT | ESC or P | 1–4 pick · R reroll · B banish · X skip |
+| **Touch** | Drag anywhere (floating stick) | ✹ button | DASH button, or tap with a second finger | II button | Tap |
+| **Gamepad** | Left stick / D-pad | A or RB | B, X or RT | Start | D-pad + A |
 
 ## Mobile
 Emberwake is built to be played on a phone: a floating joystick that follows your thumb, large Flare and Pause buttons, safe-area handling for notches, keyboard hints replaced with touch hints, optional vibration, a screen wake lock during runs, a fullscreen button, short-landscape layouts and a lower render scale on high-density screens.

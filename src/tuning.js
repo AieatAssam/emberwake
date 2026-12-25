@@ -20,6 +20,10 @@ export const TUNE = {
   settleDps: 0.03, // max-health fraction lost per second when it starts (ramps to 0.10 over 6s)
   hpMid: 5.5, // extra enemy health from minute 4, growing to (1+hpMid)x by minute 15
   dmgMid: 0.6, // extra enemy damage on the same ramp
+  dashCd: 3, // seconds between dashes
+  dashSpeed: 760, // px per second while dashing
+  dashTime: 0.17, // seconds a dash lasts
+  dashSafe: 0.28, // seconds nothing can hit you, from the start of the dash
   eliteEvery: 1.4, // multiplier on the gap between periodic elites
 };
 export const TUNE_DEFAULTS = { ...TUNE };

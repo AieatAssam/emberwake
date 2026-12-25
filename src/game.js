@@ -268,7 +268,7 @@ export class Game {
     this.prof = { weapons: 0, proj: 0, enemies: 0, fx: 0, pickups: 0, grid: 0 };
     this.weaponUid = 0;
 
-    this.player = { x: 0, y: 0, hp: 100, iframes: 0, chillT: 0, fx: 1, fy: 0, moving: false, bob: 0, hurtT: 0, r: 14 };
+    this.player = { x: 0, y: 0, hp: 100, iframes: 0, chillT: 0, fx: 1, fy: 0, moving: false, bob: 0, hurtT: 0, r: 14, dashT: 0, dashCd: 0, dashX: 1, dashY: 0 };
     this.recalcStats();
     this.player.hp = this.stats.maxHp;
     this.rerolls = this.stats.rerolls; this.banishes = this.stats.banishes;
@@ -1049,6 +1049,39 @@ export class Game {
     if (P.hp <= 0) this.onZeroHp();
   }
 
+  // A short burst through the horde. It moves you and shoves what it touches, and never deals damage:
+  // the choice is where to end up. The Hollow still catches you (updateHollow ignores iframes).
+  dash() {
+    const P = this.player;
+    if (this.dead || this.paused || P.dashCd > 0) return false;
+    const mv = moveVector(), l = Math.hypot(mv.x, mv.y);
+    P.dashX = l > 0 ? mv.x / l : P.fx; P.dashY = l > 0 ? mv.y / l : P.fy;
+    P.dashT = TUNE.dashTime; P.dashCd = TUNE.dashCd; P.ghostT = 0;
+    P.iframes = Math.max(P.iframes, TUNE.dashSafe);
+    this.burst(P.x, P.y - 10, 10, [PAL.EMBER, PAL.EMBER_L], 200, 0.6);
+    save.hints.dash = true;
+    sfx.blink(); buzz(12, 60);
+    return true;
+  }
+  updateDash(dt) {
+    const P = this.player;
+    P.dashT -= dt;
+    P.ghostT -= dt;
+    if (P.ghostT <= 0) {
+      P.ghostT = 0.03;
+      const g = this.spawnFx(this.playerSprite.texture, P.x, P.y, { life: 0.26, s0: 1, s1: 0.9, sx: this.playerSprite.scale.x, tint: PAL.EMBER, a: 0.55, drag: 0 });
+      if (g) g.p.anchorY = 0.88;
+      this.spawnFx(T.dot, P.x, P.y, { life: 0.4, s0: 1.8, s1: 0, tint: PAL.EMBER_D, a: 0.8, vy: -20 });
+    }
+    for (const e of this.enemiesIn(P.x, P.y - 10, 34, this.qa)) {
+      if (e.inert || e.boss || e.d.knockRes >= 1) continue;
+      // push aside, to whichever side of the path it stands on
+      const side = (e.x - P.x) * -P.dashY + (e.y - P.y) * P.dashX < 0 ? -1 : 1;
+      const k = 420 * (1 - (e.d.knockRes || 0)) * (e.elite ? 0.4 : 1);
+      e.kx = -P.dashY * side * k; e.ky = P.dashX * side * k; e.hitT = 0.18;
+    }
+  }
+
   // out of health: a Second Wick revives you once, otherwise the run ends
   onZeroHp() {
     const P = this.player, s = this.stats;
@@ -1341,11 +1374,16 @@ export class Game {
 
     // input
     if (consumePressed('Space') || consumePressed('KeyE')) this.triggerFlare();
+    // read all three, or a second key would wait in the queue and dash later
+    if ([consumePressed('ShiftLeft'), consumePressed('ShiftRight'), consumePressed('Dash')].includes(true)) this.dash();
     if (!this.dead) {
       const mv = moveVector();
       if (P.chillT > 0) P.chillT -= dt;
       const spd = S.moveSpeed * (this.buffs.bloodrage > 0 ? 1.3 : 1) * (this.buffs.lantern > 0 ? 1.4 : 1) * (P.chillT > 0 ? 0.75 : 1);
-      const mvr = this.resolveObstacles(mv.x * spd, mv.y * spd, dt);
+      if (P.dashCd > 0) P.dashCd -= dt;
+      const dashing = P.dashT > 0;
+      if (dashing) this.updateDash(dt);
+      const mvr = dashing ? this.resolveObstacles(P.dashX * TUNE.dashSpeed, P.dashY * TUNE.dashSpeed, dt) : this.resolveObstacles(mv.x * spd, mv.y * spd, dt);
       P.x += mvr.x * dt; P.y += mvr.y * dt;
       P.moving = mv.x !== 0 || mv.y !== 0;
       if (P.moving) { const l = Math.hypot(mv.x, mv.y); P.fx = mv.x / l; P.fy = mv.y / l; }
@@ -1754,6 +1792,8 @@ export class Game {
   // Everything here moves the drawing only: e.x, e.y and e.r stay the body that hits and is hit.
   poseEnemy(e, p, dt, dx, dy, dist, frozen) {
     const d = e.d, o = pose;
+    // most of a late horde is off-screen: just keep it in place
+    if (!this.inView(e.x, e.y, 70 * e.scale)) { p.x = e.shadow.x = e.x; p.y = e.shadow.y = e.y; if (e.hitT > 0) e.hitT -= dt; if (e.kick > 0) e.kick -= dt; return; }
     if (!frozen) e.gt += dt * GAIT_RATE[d.gait] * (e.slowT > 0 ? 0.5 : 1) * (e.rush ? 1.6 : 1);
     GAITS[d.gait](e.gt, o);
     let ox = 0, oy = 0;
@@ -2282,6 +2322,7 @@ export class Game {
     const hurtK = Math.max(0, P.hurtT) / 0.25, side = this.faceK < 0 ? -1 : 1;
     ps.scale.x = side * Math.max(0.3, Math.abs(this.faceK)) * (1.04 - hop * 0.06 + hurtK * 0.16);
     ps.scale.y = 0.96 + (run ? hop * 0.09 : 0.04 + Math.sin(P.bob * 0.7) * 0.025) - hurtK * 0.16;
+    if (P.dashT > 0) { ps.scale.x *= 1.22; ps.scale.y *= 0.86; }
     // lean into the run, and rock back when struck
     ps.rotation = Math.abs(P.fx) * side * 0.11 * this.runK - hurtK * side * 0.2;
     const pf = this.playerFoot, ph = this.playerShadow;
@@ -2309,6 +2350,11 @@ export class Game {
       hb.rect(P.x - 18, P.y + 8, 36, 5).fill({ color: PAL.INK, alpha: 0.85 });
       if (P.hpGhost > r) hb.rect(P.x - 17, P.y + 9, 34 * P.hpGhost, 3).fill({ color: PAL.WHITE, alpha: 0.6 });
       hb.rect(P.x - 17, P.y + 9, 34 * r, 3).fill(P.hurtT > 0.18 ? PAL.WHITE : r > 0.5 ? PAL.R_GREEN : r > 0.25 ? PAL.R_GOLD : PAL.CRIMSON);
+      // dash recharging: a thin second bar that fills and then goes away
+      if (P.dashCd > 0) {
+        hb.rect(P.x - 18, P.y + 14, 36, 4).fill({ color: PAL.INK, alpha: 0.85 });
+        hb.rect(P.x - 17, P.y + 15, 34 * (1 - P.dashCd / TUNE.dashCd), 2).fill(PAL.FROST_L);
+      }
     }
 
     this.drawIndicators(sw, sh);
@@ -2337,6 +2383,7 @@ export class Game {
     const show = (id, text) => { if (H[id]) return false; H[id] = true; persist(); this.ui.hintPop(text); this.hintCd = 6; return true; };
     if (this.time > 0.5 && show('move', touch ? 'Drag anywhere to move. Your weapons fire on their own.' : 'Move with WASD or the arrow keys. Your weapons fire on their own.')) return;
     if (this.pickups.some((p) => p.alive && p.type === 'gem') && show('gems', 'Gather the gems the dark leaves behind. They level you up.')) return;
+    if (this.time > 14 && show('dash', touch ? 'Surrounded? Tap DASH, or anywhere with a second finger, to slip through the horde.' : 'Surrounded? Press SHIFT to dash through the horde.')) return;
     if (this.combo >= 12 && show('kindle', 'Keep killing to build your Kindle streak: more XP and cinders. Stop and it fades.')) return;
     if (this.flare >= 100 && show('flare', touch ? `${this.char.flareName} is ready! Tap the ✹ button to unleash it.` : `${this.char.flareName} is ready! Press SPACE to unleash it.`)) return;
     if (this.pickups.some((p) => p.alive && p.type === 'chest')) show('chest', 'A relic chest! Grab it for free upgrades. Golden arrows point to chests off-screen.');
