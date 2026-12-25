@@ -90,8 +90,9 @@ app.ticker.add((ticker) => {
   const pad = padButtons();
   if (pad.pause) pauseRun();
   else if (pad.flare && !ui.modalOpen) game.triggerFlare();
+  if (pad.dash && !ui.modalOpen) game.dash();
   if (!ui.modalOpen) game.update(dt);
-  else consumePressed('Space');
+  else for (const k of ['Space', 'ShiftLeft', 'ShiftRight', 'Dash']) consumePressed(k);
   game.render(ui.modalOpen ? 0 : dt);
 });
 

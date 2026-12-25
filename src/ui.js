@@ -88,6 +88,7 @@ export class UI {
     });
     $('#pausebtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game && !this.modalOpen) this.showPause(this.game); });
     $('#flarebtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.game && this.game.triggerFlare(); });
+    $('#dashbtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game && !this.modalOpen) this.game.dash(); });
     this.padIdx = 0;
     const padLoop = () => { this.padNav(); requestAnimationFrame(padLoop); };
     requestAnimationFrame(padLoop);
@@ -164,8 +165,8 @@ export class UI {
           <button class="btn" data-a="settings">Settings</button>
         </div>
         <div class="stats-line">Best ${fmtTime(s.best.time)} · ${s.totals.runs} runs · ${fmtNum(s.totals.kills)} slain · ${s.totals.wins} victories</div>
-        <div class="howto kbd-only">WASD / Arrows to move · weapons fire on their own · <b>SPACE</b> to unleash your Bearer's ultimate (the Flare bar) · ESC pause</div>
-        <div class="howto touch-only">Drag anywhere to move · weapons fire on their own · tap the <b>✹</b> button to unleash your Bearer's ultimate</div>
+        <div class="howto kbd-only">WASD / Arrows to move · weapons fire on their own · <b>SPACE</b> to unleash your Bearer's ultimate (the Flare bar) · <b>SHIFT</b> to dash · ESC pause</div>
+        <div class="howto touch-only">Drag anywhere to move · weapons fire on their own · tap the <b>✹</b> button to unleash your Bearer's ultimate, <b>DASH</b> to slip through</div>
       </div>`, 'title');
     this.bind({
       play: () => this.showCharSelect(),
@@ -431,6 +432,7 @@ export class UI {
         <ul class="rules">
           <li><b>Kindle</b> — every kill feeds a streak. Higher streaks multiply cinders up to x2.5 (and XP at half strength). Stop killing for ~3s and it gutters out.</li>
           <li><b>Flare</b> — kills charge the bar at the bottom, which carries the name of your Bearer's ultimate (Supernova, Lantern Road, Debt Called...). Press SPACE (or tap ✹) when full to unleash it.</li>
+          <li><b>Dash</b> — press SHIFT (or tap DASH, or anywhere with a second finger) to burst through the horde. Nothing can hit you mid-dash, except the Hollow. It recharges in 3 seconds.</li>
           <li><b>Ascension</b> — two max-level partner weapons fuse at the next chest into one Ascended weapon, freeing a slot.</li>
           <li><b>Dark Pacts</b> — rare blood-red draft cards. Power at a price, for the rest of the run.</li>
           <li><b>Totems</b> — golden obelisks in the dark hold relics: health, magnets, bombs, frost, flare.</li>
@@ -486,6 +488,7 @@ export class UI {
     this.hud.classList.remove('hidden');
     this.lastInv = '';
     $('#flarebtn').style.display = matchMedia('(pointer: coarse)').matches ? 'block' : 'none';
+    $('#dashbtn').style.display = $('#flarebtn').style.display;
     const fn = (game.char.flareName || 'Flare').toUpperCase();
     $('#flare-name').textContent = fn;
     $('#flarebtn-name').textContent = fn;
@@ -521,6 +524,7 @@ export class UI {
       this.set('#objective .ob-sub', 'text', ob.sub);
       this.set('#objective', '.done', ob.state === 'done');
       this.set('#objective', '.warn', ob.state === 'warn');
+      this.set('#objective', '.idle', ob.prog <= 0 && !ob.state); // nothing under way: a slimmer block hides less of the field
     }
     this.set('#goal', '.alarm', g.hollowN > 0 || (!!g.hollowAt && g.hollowAt - g.time < 30 && g.time > 900));
     this.set('#kills', 'text', fmtNum(g.kills));
@@ -541,6 +545,7 @@ export class UI {
     this.set('#flare .fill', 'w', Math.round(g.flare) + '%');
     this.set('#flare', '.ready', g.flare >= 100);
     this.set('#flarebtn', '.ready', g.flare >= 100);
+    this.set('#dashbtn', '.ready', g.player.dashCd <= 0);
     // boss
     const boss = g.boss && g.boss.alive ? g.boss : null;
     this.set('#bossbar', '.on', !!boss);

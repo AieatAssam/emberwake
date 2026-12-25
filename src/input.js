@@ -19,7 +19,8 @@ export function initInput() {
   knobEl = document.getElementById('joy-knob');
   const canvasHost = document.getElementById('game');
   canvasHost.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || touch.active) return;
+    if (e.pointerType === 'mouse') return;
+    if (touch.active) { pressed.add('Dash'); return; } // one thumb steers, a tap anywhere with another finger dashes
     touch.active = true; touch.id = e.pointerId;
     touch.ox = touch.x = e.clientX; touch.oy = touch.y = e.clientY;
     if (joyEl) { joyEl.style.display = 'block'; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; }
@@ -81,25 +82,26 @@ export function moveVector() {
   return { x, y };
 }
 
-let padFlarePrev = false, padPausePrev = false;
+let padFlarePrev = false, padPausePrev = false, padDashPrev = false;
 export function consumePressed(code) {
   if (pressed.has(code)) { pressed.delete(code); return true; }
   return false;
 }
 export function padButtons() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  let flare = false, pause = false;
+  let flare = false, pause = false, dash = false;
   for (const p of pads) {
     if (!p) continue;
     if (p.buttons[0]?.pressed || p.buttons[5]?.pressed) flare = true;
     if (p.buttons[9]?.pressed) pause = true;
+    if (p.buttons[1]?.pressed || p.buttons[2]?.pressed || p.buttons[7]?.pressed) dash = true;
   }
-  const r = { flare: flare && !padFlarePrev, pause: pause && !padPausePrev };
-  padFlarePrev = flare; padPausePrev = pause;
+  const r = { flare: flare && !padFlarePrev, pause: pause && !padPausePrev, dash: dash && !padDashPrev };
+  padFlarePrev = flare; padPausePrev = pause; padDashPrev = dash;
   return r;
 }
 // a button still held when a menu closes must be released before it counts again
-export function clearPressed() { pressed.clear(); padFlarePrev = padPausePrev = true; }
+export function clearPressed() { pressed.clear(); padFlarePrev = padPausePrev = padDashPrev = true; }
 
 // Edge-triggered gamepad state for menu navigation (separate from in-run buttons)
 let menuPrev = {};

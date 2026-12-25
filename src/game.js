@@ -1,7 +1,7 @@
 import { PAL, PROP_RULE, ELITE_TINT, ELITE_HALO, BOSS_HALO, AFFIX_TINT } from './palette.js';
 // Emberwake core simulation + rendering.
 import { Container, ParticleContainer, Particle, Sprite, TilingSprite, Texture, Graphics, Rectangle, ColorMatrixFilter } from 'pixi.js';
-import { T, bossFlashTex, makeGroundCanvas, makeVignetteCanvas, makeEdgeGlowCanvas } from './atlas.js';
+import { T, FOOT, bossFlashTex, makeGroundCanvas, makeVignetteCanvas, makeEdgeGlowCanvas } from './atlas.js';
 import { DIFFICULTY, ETERNAL, KEEPSAKES, hasSeal,
   BASE_STATS, WEAPONS, PASSIVES, PACTS, CHARACTERS, ENEMIES, WAVES, EVENTS, META, FUSIONS, FEATS, STAGES,
   MAX_WEAPON_LEVEL, MAX_WEAPONS, MAX_PASSIVES, xpForLevel, enemyHpScale, midRamp, weaponStatsAt, fusionPartnersOf, HOLLOW_AT, itemOpen } from './data.js';
@@ -32,6 +32,21 @@ const MOTES = {
   wayfarers: { tints: [PAL.BONE, PAL.FROST_L], vy: -6, sway: 26, blink: 2, s: [0.3, 0.6] },
   stormcoast: { tints: [PAL.FROST_L, PAL.WHITE], vy: 8, sway: 40, blink: 4, s: [0.25, 0.55] },
 };
+// How each kind of creature moves, as pose offsets only: the simulation never sees them.
+// t is the creature's own stride clock in radians. Writes lift (px off the ground), rot (lean, + is forward),
+// sx and sy (stretch) into o.
+const GAITS = {
+  hop(t, o) { const h = Math.abs(Math.sin(t)); o.lift = h * 8; o.rot = Math.cos(t) * 0.1; o.sy = 0.86 + h * 0.24; o.sx = 1.12 - h * 0.18; },
+  lumber(t, o) { const s = Math.sin(t); o.lift = Math.abs(s) * 2.5; o.rot = s * 0.1; o.sy = 0.97 + Math.abs(s) * 0.06; o.sx = 1.02 - Math.abs(s) * 0.03; },
+  float(t, o) { o.lift = 6 + Math.sin(t) * 4; o.rot = 0.12 + Math.cos(t) * 0.06; o.sy = 1 + Math.cos(t) * 0.05; o.sx = 1 - Math.cos(t) * 0.04; },
+  flap(t, o) { o.lift = 12 + Math.sin(t) * 5; o.rot = Math.cos(t * 0.5) * 0.22; o.sy = 1; o.sx = 1; },
+  skitter(t, o) { o.lift = Math.abs(Math.sin(t * 1.7)) * 1.6; o.rot = Math.sin(t * 1.7) * 0.07; o.sy = 1; o.sx = 1; },
+  // two beats crouched, one long leap
+  toad(t, o) { const h = Math.max(0, Math.sin(t)); o.lift = h * 11; o.rot = h > 0 ? Math.cos(t) * -0.16 : 0; o.sy = h > 0 ? 0.95 + h * 0.18 : 0.92; o.sx = h > 0 ? 1.03 - h * 0.12 : 1.06; },
+  sway(t, o) { o.lift = Math.abs(Math.sin(t)) * 1.5; o.rot = Math.sin(t) * 0.08; o.sy = 1; o.sx = 1; },
+};
+const GAIT_RATE = { hop: 5.5, lumber: 4.2, float: 3, flap: 5, skitter: 11, toad: 3.6, sway: 5 };
+const pose = { lift: 0, rot: 0, sx: 1, sy: 1 };
 const MAX_ENEMIES = 1100;
 const MAX_FX = 2600;
 const GEM_CAP = 650;
@@ -158,6 +173,7 @@ export class Game {
     this.root.addChild(this.world);
     this.L = {
       decor: new Layer(this.world),
+      shadows: new Layer(this.world),
       glowUnder: new Layer(this.world, 'add'),
       pickups: new Layer(this.world),
       enemies: new Layer(this.world),
@@ -183,6 +199,8 @@ export class Game {
     this.playerGlow.anchor.set(0.5);
     this.playerGlow.blendMode = 'add';
     this.world.addChild(this.playerGlow);
+    this.playerFoot = FOOT[this.char.sprite];
+    this.playerShadow = this.L.shadows.add(T.shadow, 0, 0);
     this.playerSprite = new Sprite(T[this.char.sprite]);
     // Dawn variant: cosmetic golden hue for Bearers who have broken the Eclipse
     if (save.skins[charId] === 'dawn') {
@@ -250,7 +268,7 @@ export class Game {
     this.prof = { weapons: 0, proj: 0, enemies: 0, fx: 0, pickups: 0, grid: 0 };
     this.weaponUid = 0;
 
-    this.player = { x: 0, y: 0, hp: 100, iframes: 0, chillT: 0, fx: 1, fy: 0, moving: false, bob: 0, hurtT: 0, r: 14 };
+    this.player = { x: 0, y: 0, hp: 100, iframes: 0, chillT: 0, fx: 1, fy: 0, moving: false, bob: 0, hurtT: 0, r: 14, dashT: 0, dashCd: 0, dashX: 1, dashY: 0 };
     this.recalcStats();
     this.player.hp = this.stats.maxHp;
     this.rerolls = this.stats.rerolls; this.banishes = this.stats.banishes;
@@ -618,6 +636,12 @@ export class Game {
     e.p = this.L.enemies.add(d._t[0], x, y);
     e.p.anchorY = 0.62;
     e.p.scaleX = e.p.scaleY = scale;
+    e.gt = e.phase; e.hitT = 0; e.kick = 0; e.face = x > this.player.x ? -1 : 1; e.shadow = null;
+    if (d.gait) {
+      const ft = FOOT[d.tex];
+      e.shadow = this.L.shadows.add(T.shadow, x, y);
+      e.shadow.alpha = ft.alpha / 0.45;
+    }
     if (d.alpha) e.p.alpha = d.alpha;
     // from 3:00, elites roll an affix that changes how they must be fought
     if (elite && this.time > 180) {
@@ -653,6 +677,7 @@ export class Game {
     e.alive = false;
     this.L.enemies.kill(e.p);
     if (e.glow) this.L.glowUnder.kill(e.glow);
+    if (e.shadow) this.L.shadows.kill(e.shadow);
     if (this.boss === e) this.boss = this.enemies.find((x) => x.alive && x.boss) || null; // an earlier boss may still live
     if (this.bossFlash) this.bossFlash.visible = false;
   }
@@ -687,6 +712,7 @@ export class Game {
     e.hp -= dmg;
     if (e.d.final && !this.obj.done && e.hp < 1) e.hp = 1;
     e.flash = 0.08;
+    if (e.hitT <= 0) e.hitT = 0.18; // squash, once per beat: auras tick far faster than a body can recoil
     if (o) {
       if (o.w) o.w.dmgDone += dmg;
       if (o.knock && !e.boss) {
@@ -751,8 +777,14 @@ export class Game {
     const big = e.boss ? 4 : e.elite ? 2 : 1;
     if ((this.fx.length < this.maxFx * 0.8 && this.deathFxBudget-- > 0) || big > 1) {
       // death pop: the creature's white silhouette swells and fades
-      const pop = this.spawnFx(e.d._w[(e.anim | 0) & 1], x, y, { life: 0.16, s0: e.scale, s1: e.scale * 1.6, a: 0.85, add: false, drag: 0 });
+      const fr = (e.anim | 0) % e.d._t.length;
+      const pop = this.spawnFx(e.d._w[fr], x, y, { life: 0.09, s0: e.scale, s1: e.scale * 1.35, a: 0.8, add: false, drag: 0 });
       if (pop) pop.p.anchorY = 0.62;
+      if (!e.boss) {
+        // the body is knocked away along the blow, tumbling and shrinking to nothing
+        const side = e.kx < 0 ? -1 : 1, kick = Math.min(1, 260 / (Math.hypot(e.kx, e.ky) || 1));
+        this.spawnFx(e.d._t[fr], x, y, { life: 0.34, s0: e.scale, s1: e.scale * 0.15, a: 1, add: false, vx: e.kx * kick, vy: e.ky * kick - 90, grav: 420, drag: 1.5, spin: side * rand(5, 9), tint: e.d.tint || PAL.WHITE });
+      }
       this.burst(x, y, 5 * big, [col, PAL.WHITE], 160 * big, 0.6, 'shard');
       this.spawnFx(T.glow, x, y, { life: 0.22, s0: 0.5 * big * e.scale, s1: 1.4 * big * e.scale, tint: col, a: 0.8 });
       this.spawnFx(T.smoke, x, y, { life: 0.5, s0: 0.6 * e.scale, s1: 1.3 * e.scale, tint: PAL.SLATE_D, a: 0.5, add: false, vy: -20 });
@@ -1015,6 +1047,39 @@ export class Game {
     if (!this.rm) this.hitStop = Math.max(this.hitStop, 0.05);
     sfx.hurt(); buzz(30, 120);
     if (P.hp <= 0) this.onZeroHp();
+  }
+
+  // A short burst through the horde. It moves you and shoves what it touches, and never deals damage:
+  // the choice is where to end up. The Hollow still catches you (updateHollow ignores iframes).
+  dash() {
+    const P = this.player;
+    if (this.dead || this.paused || P.dashCd > 0) return false;
+    const mv = moveVector(), l = Math.hypot(mv.x, mv.y);
+    P.dashX = l > 0 ? mv.x / l : P.fx; P.dashY = l > 0 ? mv.y / l : P.fy;
+    P.dashT = TUNE.dashTime; P.dashCd = TUNE.dashCd; P.ghostT = 0;
+    P.iframes = Math.max(P.iframes, TUNE.dashSafe);
+    this.burst(P.x, P.y - 10, 10, [PAL.EMBER, PAL.EMBER_L], 200, 0.6);
+    save.hints.dash = true;
+    sfx.blink(); buzz(12, 60);
+    return true;
+  }
+  updateDash(dt) {
+    const P = this.player;
+    P.dashT -= dt;
+    P.ghostT -= dt;
+    if (P.ghostT <= 0) {
+      P.ghostT = 0.03;
+      const g = this.spawnFx(this.playerSprite.texture, P.x, P.y, { life: 0.26, s0: 1, s1: 0.9, sx: this.playerSprite.scale.x, tint: PAL.EMBER, a: 0.55, drag: 0 });
+      if (g) g.p.anchorY = 0.88;
+      this.spawnFx(T.dot, P.x, P.y, { life: 0.4, s0: 1.8, s1: 0, tint: PAL.EMBER_D, a: 0.8, vy: -20 });
+    }
+    for (const e of this.enemiesIn(P.x, P.y - 10, 34, this.qa)) {
+      if (e.inert || e.boss || e.d.knockRes >= 1) continue;
+      // push aside, to whichever side of the path it stands on
+      const side = (e.x - P.x) * -P.dashY + (e.y - P.y) * P.dashX < 0 ? -1 : 1;
+      const k = 420 * (1 - (e.d.knockRes || 0)) * (e.elite ? 0.4 : 1);
+      e.kx = -P.dashY * side * k; e.ky = P.dashX * side * k; e.hitT = 0.18;
+    }
   }
 
   // out of health: a Second Wick revives you once, otherwise the run ends
@@ -1309,11 +1374,16 @@ export class Game {
 
     // input
     if (consumePressed('Space') || consumePressed('KeyE')) this.triggerFlare();
+    // read all three, or a second key would wait in the queue and dash later
+    if ([consumePressed('ShiftLeft'), consumePressed('ShiftRight'), consumePressed('Dash')].includes(true)) this.dash();
     if (!this.dead) {
       const mv = moveVector();
       if (P.chillT > 0) P.chillT -= dt;
       const spd = S.moveSpeed * (this.buffs.bloodrage > 0 ? 1.3 : 1) * (this.buffs.lantern > 0 ? 1.4 : 1) * (P.chillT > 0 ? 0.75 : 1);
-      const mvr = this.resolveObstacles(mv.x * spd, mv.y * spd, dt);
+      if (P.dashCd > 0) P.dashCd -= dt;
+      const dashing = P.dashT > 0;
+      if (dashing) this.updateDash(dt);
+      const mvr = dashing ? this.resolveObstacles(P.dashX * TUNE.dashSpeed, P.dashY * TUNE.dashSpeed, dt) : this.resolveObstacles(mv.x * spd, mv.y * spd, dt);
       P.x += mvr.x * dt; P.y += mvr.y * dt;
       P.moving = mv.x !== 0 || mv.y !== 0;
       if (P.moving) { const l = Math.hypot(mv.x, mv.y); P.fx = mv.x / l; P.fy = mv.y / l; }
@@ -1567,7 +1637,7 @@ export class Game {
     let contactDmg = 0, contactSrc = '', contactBoss = null;
     for (let i = es.length - 1; i >= 0; i--) {
       const e = es[i];
-      if (!e.alive) { e.p = null; e.glow = null; this.enemyPool.push(e); es[i] = es[es.length - 1]; es.pop(); continue; }
+      if (!e.alive) { e.p = null; e.glow = null; e.shadow = null; this.enemyPool.push(e); es[i] = es[es.length - 1]; es.pop(); continue; }
       const p = e.p;
       if (e.inert) {
         e.anim += dt;
@@ -1607,7 +1677,6 @@ export class Game {
             if (e.stT <= 0 && dist < 380) { e.state = 1; e.stT = 0.55; e.dirX = dx; e.dirY = dy; }
           } else if (e.state === 1) {
             e.stT -= dt; p.tint = PAL.HFIRE_H;
-            e.p.x += rand(-1.5, 1.5);
             if (e.stT <= 0) { e.state = 2; e.stT = 0.75; }
           } else {
             mvx = e.dirX * sp * 5; mvy = e.dirY * sp * 5; e.stT -= dt;
@@ -1621,6 +1690,7 @@ export class Game {
           if (e.stT <= 0 && dist < 420 && this.inView(e.x, e.y, -30)) {
             e.stT = e.elite ? 1.8 : rand(3.2, 4.2);
             const n = e.elite ? 5 : 1;
+            e.kick = 0.22;
             for (let k = 0; k < n; k++) {
               const a = Math.atan2(dy, dx) + (k - (n - 1) / 2) * 0.22;
               this.enemyShot(e.x, e.y - 10, Math.cos(a) * 140, Math.sin(a) * 140, e.dmg * 0.6);
@@ -1675,19 +1745,23 @@ export class Game {
       if (cdx * cdx + cdy * cdy < cr * cr && e.freezeT <= 0 && e.dmg > contactDmg) { contactDmg = e.dmg; contactSrc = e.type + (e.elite ? '*' : ''); contactBoss = e.boss || e.elite ? e : null; }
 
       // visuals
-      e.anim += dt * (e.d.anim || 4);
+      const frozen = e.freezeT > 0;
+      if (!frozen) e.anim += dt * (e.d.anim || 4) * (e.slowT > 0 ? 0.5 : 1);
       const fr = bossPose(e, dt);
       const flashed = e.flash > 0 && bossFlashTex[e.d.tex + fr];
       p.texture = e.flash > 0 && !flashed ? e.d._w[fr] : e.d._t[fr];
       if (e.flash > 0) e.flash -= dt;
-      p.x = e.x; p.y = e.y;
-      const face = (e.rush ? e.rush.x : dx) < 0 ? -1 : 1;
-      const squash = 1 + Math.sin(e.anim * 1.6 + e.phase) * 0.05;
-      p.scaleX = e.scale * face * (2 - squash);
-      p.scaleY = e.scale * squash;
       p.alpha = 1;
-      if (e.d.alpha) p.alpha = e.d.alpha * (0.75 + Math.sin(e.t * 5 + e.phase) * 0.25);
+      if (e.d.alpha) p.alpha = e.d.alpha * (0.9 + Math.sin(e.t * 5 + e.phase) * 0.1);
       if (e.d.shroud) p.alpha = this.time - e.lastBlink > 1.5 ? 0.55 : 1;
+      if (e.d.gait) this.poseEnemy(e, p, dt, dx, dy, dist, frozen);
+      else {
+        p.x = e.x; p.y = e.y;
+        const face = (e.rush ? e.rush.x : dx) < 0 ? -1 : 1;
+        const squash = 1 + Math.sin(e.anim * 1.6 + e.phase) * 0.05;
+        p.scaleX = e.scale * face * (2 - squash);
+        p.scaleY = e.scale * squash;
+      }
       if (e.d.submerge) { p.alpha = e.sunk ? 0.22 : 1; p.texture = e.flash > 0 ? e.d._w[e.sunk ? 1 : 0] : e.d._t[e.sunk ? 1 : 0]; }
       if (flashed) this.showBossFlash(e, p, fr);
       if (e.glow) { e.glow.x = e.x; e.glow.y = e.y; e.glow.alpha = 0.45 + Math.sin(e.t * 4) * 0.15; }
@@ -1713,6 +1787,46 @@ export class Game {
         this.shockwave(P.x, P.y, PAL.HEYE, 120, 0.3);
       }
     }
+  }
+
+  // Everything here moves the drawing only: e.x, e.y and e.r stay the body that hits and is hit.
+  poseEnemy(e, p, dt, dx, dy, dist, frozen) {
+    const d = e.d, o = pose;
+    // most of a late horde is off-screen: just keep it in place
+    if (!this.inView(e.x, e.y, 70 * e.scale)) { p.x = e.shadow.x = e.x; p.y = e.shadow.y = e.y; if (e.hitT > 0) e.hitT -= dt; if (e.kick > 0) e.kick -= dt; return; }
+    if (!frozen) e.gt += dt * GAIT_RATE[d.gait] * (e.slowT > 0 ? 0.5 : 1) * (e.rush ? 1.6 : 1);
+    GAITS[d.gait](e.gt, o);
+    let ox = 0, oy = 0;
+    if (!frozen) {
+      if (d.charge && e.state === 1) {
+        // rear back and tremble, harder as the ram comes
+        const w = 1 - e.stT / 0.55;
+        ox = -e.dirX * 12 * w + rand(-1.6, 1.6) * w; oy = -e.dirY * 12 * w;
+        o.lift = 0; o.rot = -0.3 * w; o.sx = 1 - 0.18 * w; o.sy = 1 + 0.14 * w;
+      } else if (d.charge && e.state === 2) { o.lift = 0; o.rot = 0.12; o.sx = 1.22; o.sy = 0.86; }
+      else if (d.ranged) {
+        if (e.kick > 0) { e.kick -= dt; const k = e.kick / 0.22; ox = -dx * 9 * k; oy = -dy * 9 * k; o.sx = 1 + 0.22 * k; o.sy = 1 - 0.2 * k; } else if (e.stT < 0.4 && dist < 420) {
+          // breathe in before the shot
+          const w = 1 - Math.max(0, e.stT) / 0.4;
+          o.lift *= 1 - w; o.rot = -0.18 * w; o.sx = 1 - 0.12 * w; o.sy = 1 + 0.24 * w;
+        }
+      }
+      const reach = e.r + this.player.r + 16;
+      if (dist < reach && !d.flee) { const b = Math.max(0, Math.sin(e.t * 10 + e.phase)) * 9; ox += dx * b; oy += dy * b; o.rot += b * 0.025; }
+    }
+    if (e.hitT > 0) { e.hitT -= dt; const k = Math.max(0, e.hitT) / 0.18; o.sx *= 1 + 0.26 * k; o.sy *= 1 - 0.24 * k; o.rot -= 0.22 * k; }
+    // turn through the middle instead of flipping, and pop up from the ground when newly born
+    const want = (e.rush ? e.rush.x : d.flee ? -dx : dx) < 0 ? -1 : 1;
+    e.face += (want - e.face) * Math.min(1, dt * 16);
+    const face = Math.abs(e.face) < 0.3 ? (want * 0.3) : e.face;
+    const grow = e.t < 0.22 ? 0.35 + (e.t / 0.22) * 0.65 : 1;
+    const s = e.scale * grow, side = face < 0 ? -1 : 1;
+    p.x = e.x + ox; p.y = e.y + oy - o.lift * s;
+    p.rotation = o.rot * side;
+    p.scaleX = s * face * o.sx; p.scaleY = s * o.sy;
+    const ft = FOOT[d.tex], sh = e.shadow, thin = 1 - o.lift * 0.018;
+    sh.x = e.x + ox + ft.x * s * side; sh.y = e.y + oy + (ft.y - ft.h * 0.62) * s;
+    sh.scaleX = (ft.rx / 23) * s * thin; sh.scaleY = (ft.ry / 8) * s * thin;
   }
 
   // The Hollow never stops, cannot be hurt, and ends the run on touch (only a Moonfall blink saves you)
@@ -2198,18 +2312,30 @@ export class Game {
     // player
     const ps = this.playerSprite;
     P.bob += rawDt * (P.moving ? 14 : 3);
-    ps.x = P.x; ps.y = P.y + (P.moving ? -Math.abs(Math.sin(P.bob)) * 3 : 0);
+    const run = P.moving && !this.dead, hop = run ? Math.abs(Math.sin(P.bob)) : 0;
+    this.runK = (this.runK || 0) + ((run ? 1 : 0) - (this.runK || 0)) * Math.min(1, rawDt * 10);
+    ps.x = P.x; ps.y = P.y - hop * 4;
     const step = P.moving ? Math.sin(P.bob) : 0;
     ps.texture = T[this.char.sprite + (step > 0.35 ? '_s1' : step < -0.35 ? '_s2' : '')];
-    if (P.fx !== 0) ps.scale.x = P.fx < 0 ? -1 : 1;
-    ps.scale.y = 1 + Math.sin(P.bob * 0.5) * (P.moving ? 0 : 0.02);
+    const want = P.fx < 0 ? -1 : 1;
+    this.faceK = this.faceK === undefined ? want : this.faceK + (want - this.faceK) * Math.min(1, rawDt * 18);
+    const hurtK = Math.max(0, P.hurtT) / 0.25, side = this.faceK < 0 ? -1 : 1;
+    ps.scale.x = side * Math.max(0.3, Math.abs(this.faceK)) * (1.04 - hop * 0.06 + hurtK * 0.16);
+    ps.scale.y = 0.96 + (run ? hop * 0.09 : 0.04 + Math.sin(P.bob * 0.7) * 0.025) - hurtK * 0.16;
+    if (P.dashT > 0) { ps.scale.x *= 1.22; ps.scale.y *= 0.86; }
+    // lean into the run, and rock back when struck
+    ps.rotation = Math.abs(P.fx) * side * 0.11 * this.runK - hurtK * side * 0.2;
+    const pf = this.playerFoot, ph = this.playerShadow;
+    ph.x = P.x; ph.y = P.y + pf.y - pf.h * 0.88; ph.scaleX = (pf.rx / 23) * (1 - hop * 0.12); ph.scaleY = pf.ry / 8;
     ps.tint = P.hurtT > 0 ? PAL.CRIMSON : P.chillT > 0 ? PAL.FROST : this.buffs.bloodrage > 0 ? PAL.SKIN_D : PAL.WHITE;
     ps.alpha = P.iframes > 0 && Math.floor(this.time * 20) % 2 ? 0.6 : (this.buffs.invuln > 0 ? 0.55 : 1);
     const kt = this.kindleTier;
     this.playerGlow.x = P.x; this.playerGlow.y = P.y - 14;
-    this.playerGlow.scale.set(2.2 + kt * 0.45 + Math.sin(this.time * 6) * 0.08);
-    this.playerGlow.tint = this.buffs.bloodrage > 0 ? PAL.CRIMSON : this.buffs.overclock > 0 ? PAL.R_GREEN : this.buffs.shatter > 0 ? PAL.FROST : kt >= 4 ? PAL.EMBER_H : PAL.EMBER;
-    this.playerGlow.alpha = 0.32 + kt * 0.06;
+    // Kindle shows on the Bearer (embers, below), not as a wider glow: at high tiers a big pale one greyed out the whole field
+    const gk = Math.min(2, kt);
+    this.playerGlow.scale.set(2.1 + gk * 0.2 + Math.sin(this.time * 6) * 0.08);
+    this.playerGlow.tint = this.buffs.bloodrage > 0 ? PAL.CRIMSON : this.buffs.overclock > 0 ? PAL.R_GREEN : this.buffs.shatter > 0 ? PAL.FROST : PAL.EMBER;
+    this.playerGlow.alpha = 0.32 + gk * 0.04;
     if (kt >= 2 && Math.random() < rawDt * kt * 8) {
       this.spawnFx(T.dot, P.x + rand(-14, 14), P.y - rand(0, 30), { life: 0.7, s0: rand(0.6, 1.2), s1: 0, vy: -rand(40, 90), tint: kt >= 4 ? PAL.EMBER_L : PAL.EMBER, a: 0.9, drag: 0.5 });
     }
@@ -2224,6 +2350,11 @@ export class Game {
       hb.rect(P.x - 18, P.y + 8, 36, 5).fill({ color: PAL.INK, alpha: 0.85 });
       if (P.hpGhost > r) hb.rect(P.x - 17, P.y + 9, 34 * P.hpGhost, 3).fill({ color: PAL.WHITE, alpha: 0.6 });
       hb.rect(P.x - 17, P.y + 9, 34 * r, 3).fill(P.hurtT > 0.18 ? PAL.WHITE : r > 0.5 ? PAL.R_GREEN : r > 0.25 ? PAL.R_GOLD : PAL.CRIMSON);
+      // dash recharging: a thin second bar that fills and then goes away
+      if (P.dashCd > 0) {
+        hb.rect(P.x - 18, P.y + 14, 36, 4).fill({ color: PAL.INK, alpha: 0.85 });
+        hb.rect(P.x - 17, P.y + 15, 34 * (1 - P.dashCd / TUNE.dashCd), 2).fill(PAL.FROST_L);
+      }
     }
 
     this.drawIndicators(sw, sh);
@@ -2234,9 +2365,8 @@ export class Game {
     // screen overlays
     this.hurtFlash = Math.max(0, (this.hurtFlash || 0) - rawDt * 2);
     const low = 1 - P.hp / this.stats.maxHp;
-    const kt2 = this.kindleTier, target = kt2 >= 2 ? Math.min(0.42, (kt2 - 1) * 0.08) * (kt2 >= 5 ? 0.85 + Math.sin(this.time * 5) * 0.15 : 1) : 0;
+    const kt2 = this.kindleTier, target = kt2 >= 2 ? Math.min(0.2, (kt2 - 1) * 0.05) * (kt2 >= 5 ? 0.85 + Math.sin(this.time * 5) * 0.15 : 1) : 0;
     this.kindleGlow.alpha += (target - this.kindleGlow.alpha) * Math.min(1, rawDt * 3);
-    this.kindleGlow.tint = kt2 >= 5 ? PAL.EMBER_H : PAL.EMBER;
     this.hurtVignette.alpha = Math.max(this.hurtFlash, low > 0.6 ? (low - 0.6) * 1.5 * (0.7 + Math.sin(this.time * 6) * 0.3) : 0);
     this.flashAlpha = Math.max(0, this.flashAlpha - rawDt * 2.2);
     this.flashG.clear();
@@ -2253,6 +2383,7 @@ export class Game {
     const show = (id, text) => { if (H[id]) return false; H[id] = true; persist(); this.ui.hintPop(text); this.hintCd = 6; return true; };
     if (this.time > 0.5 && show('move', touch ? 'Drag anywhere to move. Your weapons fire on their own.' : 'Move with WASD or the arrow keys. Your weapons fire on their own.')) return;
     if (this.pickups.some((p) => p.alive && p.type === 'gem') && show('gems', 'Gather the gems the dark leaves behind. They level you up.')) return;
+    if (this.time > 14 && show('dash', touch ? 'Surrounded? Tap DASH, or anywhere with a second finger, to slip through the horde.' : 'Surrounded? Press SHIFT to dash through the horde.')) return;
     if (this.combo >= 12 && show('kindle', 'Keep killing to build your Kindle streak: more XP and cinders. Stop and it fades.')) return;
     if (this.flare >= 100 && show('flare', touch ? `${this.char.flareName} is ready! Tap the ✹ button to unleash it.` : `${this.char.flareName} is ready! Press SPACE to unleash it.`)) return;
     if (this.pickups.some((p) => p.alive && p.type === 'chest')) show('chest', 'A relic chest! Grab it for free upgrades. Golden arrows point to chests off-screen.');
