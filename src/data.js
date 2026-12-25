@@ -261,10 +261,10 @@ export const CHARACTERS = {
 
 // tex: base frame name (frames 0/1 animate). r = collision radius.
 export const ENEMIES = {
-  gloomling: { tex: 'gloomling', gait: 'hop', hp: 9, speed: 52, dmg: 5, xp: 1, r: 13 },
-  moth: { tex: 'moth', gait: 'flap', hp: 6, speed: 92, dmg: 5, xp: 1, r: 12, wobble: true, anim: 10 },
-  husk: { tex: 'husk', gait: 'lumber', hp: 48, speed: 38, dmg: 13, xp: 4, r: 21, knockRes: 0.6 },
-  wraith: { tex: 'wraith', gait: 'float', hp: 20, speed: 68, dmg: 9, xp: 2, r: 15, alpha: 0.88 },
+  gloomling: { tex: 'gloomling', gait: 'hop', hp: 9, speed: 52, dmg: 5, xp: 1, r: 13, anim: 7 },
+  moth: { tex: 'moth', gait: 'flap', hp: 6, speed: 92, dmg: 5, xp: 1, r: 12, wobble: true, anim: 18 },
+  husk: { tex: 'husk', gait: 'lumber', hp: 48, speed: 38, dmg: 13, xp: 4, r: 21, knockRes: 0.6, anim: 5.4 },
+  wraith: { tex: 'wraith', gait: 'float', hp: 20, speed: 68, dmg: 9, xp: 2, r: 15, alpha: 0.94, anim: 7 },
   splitter: { tex: 'splitter', gait: 'hop', hp: 28, speed: 46, dmg: 8, xp: 2, r: 17, split: 'broodling', splitCount: 3 },
   broodling: { tex: 'broodling', gait: 'skitter', hp: 7, speed: 84, dmg: 4, xp: 1, r: 9, anim: 12 },
   beetle: { tex: 'beetle', gait: 'skitter', hp: 34, speed: 50, dmg: 14, xp: 3, r: 18, charge: true, knockRes: 0.4 },

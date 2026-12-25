@@ -846,93 +846,136 @@ function fillSteep(c, path, x0, y0, x1, y1, stops) {
   c.fillRect(left, top, right - left, bot - top);
   c.restore();
 }
-function drawEnemies() {
-  // Gloomling — open mouth, ragged hem. No smile. Frame 1 squashes.
-  for (const f of [0, 1]) make('gloomling' + f, 40, 40, (c) => {
-    foot(c, 20, 36, 14, 4);
-    c.save(); c.translate(20, 32); c.scale(f ? 1.12 : 1, f ? 0.86 : 1);
-    c.beginPath(); c.moveTo(-14, -8);
-    c.bezierCurveTo(-16, -18, -6, -26, 1, -25); c.bezierCurveTo(10, -24, 15, -14, 12, -6);
-    c.lineTo(9, 1); c.lineTo(5, 7); c.lineTo(2, 0); c.lineTo(-2, 8);
-    c.lineTo(-6, 1); c.lineTo(-10, 7); c.lineTo(-14, -8);
-    c.fillStyle = lin(c, -12, -26, 10, 6, [[0, HEX.WHITE], [0.28, HEX.GLOOM_L], [0.62, HEX.GLOOM], [1, HEX.GLOOM_D]]);
-    c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.lineJoin = 'round'; c.stroke();
-    ellipse(c, -6, -18, 4.5, 2.2, rgba(HEX.GLOOM_L, 0.9));
-    ellipse(c, 1, -8, 3.6, 2.6, HEX.INK);
-    circle(c, -0.6, -10, 1.1, HEX.HEYE); circle(c, 2.4, -10, 1.1, HEX.HEYE);
+// A lit solid: one ramp from upper left to lower right, a bright edge on the lit side, a shaded edge
+// on the far side, then the ink outline. trace() adds the outline to the current path.
+function solid(c, trace, x0, y0, x1, y1, L, M, D, lw = 2.5) {
+  const w = x1 - x0, h = y1 - y0;
+  const edge = (dx, dy, col) => {
+    c.save();
+    c.translate(dx, dy);
+    c.beginPath(); c.rect(x0 - w, y0 - h, w * 3, h * 3); trace(c);
+    c.fillStyle = col; c.fill('evenodd');
     c.restore();
-    eye(c, 14, 16 + f * 2, 2.1, HEX.SPIRIT_L); eye(c, 24, 17 + f * 2, 2.1, HEX.SPIRIT_L);
+  };
+  c.save();
+  c.beginPath(); trace(c);
+  c.fillStyle = lin(c, x0, y0, x1, y1, [[0, L], [0.5, M], [1, D]]); c.fill();
+  c.clip();
+  edge(-w * 0.13, -h * 0.12, rgba(D, 0.6));
+  edge(w * 0.07, h * 0.08, rgba(HEX.WHITE, 0.4));
+  c.restore();
+  c.beginPath(); trace(c);
+  c.lineWidth = lw; c.lineJoin = 'round'; c.strokeStyle = OUT; c.stroke();
+}
+const outline = (list) => (c) => { list.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+// slanted, lit eye, outer corner raised (side is -1 for the left eye): reads as a glare even at phone size
+function glare(c, x, y, s, side, col) {
+  glowDot(c, x, y, s * 2.4, rgba(col, 0.5));
+  poly(c, [[x + side * s, y - s * 0.9], [x - side * s * 1.1, y + s * 0.2], [x - side * s * 0.3, y + s], [x + side * s * 0.8, y + s * 0.5]], col, HEX.INK, 1.2);
+}
+function drawEnemies() {
+  // Gloomling — horned scrap of the dark: glaring eyes, a toothed maw that gapes as it leaps, grabbing hands
+  for (const f of [0, 1, 2, 3]) make('gloomling' + f, 40, 40, (c) => {
+    foot(c, 20, 36, 14, 4);
+    const gape = [0, 0.5, 1, 0.5][f], sw = [-2, 0, 2, 0][f];
+    c.save(); c.translate(20, 37); c.scale([1.04, 0.92, 0.8, 0.92][f], [0.84, 0.95, 1.02, 0.95][f]); c.translate(-20, -37);
+    for (const [x, y, dir] of [[5, 24 - gape * 5, -1], [35, 22 + gape * 4, 1]]) {
+      solid(c, outline([[x - dir * 5, y - 2], [x + dir, y - 5], [x + dir * 3.4, y - 1], [x + dir * 1.4, y + 1], [x + dir * 2.6, y + 4], [x - dir * 4, y + 4]]), x - 4, y - 5, x + 4, y + 5, HEX.GLOOM_L, HEX.GLOOM, HEX.GLOOM_D, 1.5);
+    }
+    solid(c, (k) => {
+      k.moveTo(7, 30); k.bezierCurveTo(4, 18, 6, 12, 10, 10); k.lineTo(8, 2); k.quadraticCurveTo(13, 3, 16, 7);
+      k.quadraticCurveTo(20, 5, 24, 7); k.quadraticCurveTo(28, 3, 32, 2); k.lineTo(30, 10); k.bezierCurveTo(35, 13, 36, 20, 33, 30);
+      k.lineTo(31 + sw, 37); k.lineTo(26, 32); k.lineTo(21 + sw, 38); k.lineTo(17, 32); k.lineTo(11 + sw, 37); k.closePath();
+    }, 6, 3, 34, 37, HEX.GLOOM_L, HEX.GLOOM, HEX.GLOOM_D);
+    glare(c, 14, 16, 3.4, -1, HEX.HGLARE); glare(c, 26, 16, 3.4, 1, HEX.HGLARE);
+    ellipse(c, 11.5, 11.5, 2.6, 1.6, HEX.WHITE);
+    const m = 2.5 + gape * 3.5;
+    c.beginPath(); c.ellipse(20, 24.5, 6.4, m, 0, 0, TAU); c.fillStyle = HEX.INK; c.fill();
+    ellipse(c, 20, 24.5 + m * 0.5, 3.6, m * 0.4, HEX.HEYE);
+    for (const x of [15.6, 18.6, 21.4, 24.4]) poly(c, [[x - 1.3, 24 - m * 0.72], [x + 1.3, 24 - m * 0.72], [x, 26 - m * 0.3]], HEX.WHITE);
+    c.restore();
   });
-  // Dusk Moth — fast, fluttering
-  for (const f of [0, 1]) make('moth' + f, 40, 40, (c) => {
+  // Dusk Moth — false eyes on the wings, a furred collar, four beats to a flap
+  for (const f of [0, 1, 2, 3]) make('moth' + f, 40, 40, (c) => {
     foot(c, 20, 36, 10 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
-    c.save(); c.translate(20, 19);
-    const wy = f ? 0.55 : 1;
+    c.save(); c.translate(20, 20);
+    const wy = [1, 0.62, 0.3, 0.62][f];
     for (const s of [-1, 1]) {
       c.save(); c.scale(s, wy);
-      c.beginPath(); c.moveTo(0, -2); c.quadraticCurveTo(18, -20, 19, -4); c.quadraticCurveTo(16, 6, 0, 3);
-      c.fillStyle = HEX.ROSE; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-      circle(c, 11, -6, 3, HEX.ROSE_L);
-      c.beginPath(); c.moveTo(0, 3); c.quadraticCurveTo(13, 6, 12, 15); c.quadraticCurveTo(5, 12, 0, 5);
-      c.fillStyle = HEX.ROSE; c.fill(); c.stroke();
+      solid(c, (k) => { k.moveTo(1, 3); k.quadraticCurveTo(9, 5, 14, 9); k.lineTo(10, 10); k.lineTo(11, 16); k.quadraticCurveTo(3, 14, 1, 6); k.closePath(); }, 1, 3, 14, 16, HEX.ROSE, HEX.ROSE, HEX.ROSE_D, 1.6);
+      solid(c, (k) => { k.moveTo(1, -3); k.quadraticCurveTo(8, -18, 18.5, -17); k.lineTo(16, -11); k.lineTo(18.5, -5); k.quadraticCurveTo(14, 5, 1, 4); k.closePath(); }, 1, -17, 18, 4, HEX.ROSE_L, HEX.ROSE, HEX.ROSE_D);
+      if (s < 0) ellipse(c, 14.5, -14, 2.4, 1.4, HEX.WHITE);
+      circle(c, 11, -8, 3.6, HEX.ROSE_D); circle(c, 11, -8, 2.5, HEX.HGLARE); circle(c, 11, -8, 1.2, HEX.INK);
       c.restore();
     }
-    ellipse(c, 0, 0, 4, 9, HEX.ROSE_D, OUT, 2.5);
-    ellipse(c, -11, -10, 4, 2.4, HEX.WHITE);
-    eye(c, -2, -5, 1.4, HEX.SAND); eye(c, 2, -5, 1.4, HEX.SAND);
+    c.strokeStyle = HEX.ROSE_L; c.lineWidth = 1.4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-2, -8); c.quadraticCurveTo(-4, -14, -8, -15); c.moveTo(2, -8); c.quadraticCurveTo(4, -14, 8, -15); c.stroke();
+    solid(c, (k) => k.ellipse(0, 4, 3.6, 9, 0, 0, TAU), -4, -5, 4, 13, HEX.ROSE_L, HEX.ROSE, HEX.ROSE_D);
+    ellipse(c, 0, -2, 5.4, 3, HEX.ROSE_L, OUT, 1.4);
+    circle(c, 0, -6, 4.4, HEX.ROSE_D, OUT, 1.6);
+    eye(c, -2, -6.4, 1.6, HEX.HEYE); eye(c, 2, -6.4, 1.6, HEX.HEYE);
     c.restore();
   });
-  // Husk — hunched shoulders, dragging arms, a real stride
-  for (const f of [0, 1]) make('husk' + f, 60, 60, (c) => {
+  // Husk — a walking cairn: slab shoulders, stone fists that swing against the stride, a furnace in the chest
+  for (const f of [0, 1, 2, 3]) make('husk' + f, 60, 60, (c) => {
     foot(c, 30, 55, 22, 6);
-    const stride = f ? 6 : 0;
-    c.fillStyle = HEX.HULK; c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineJoin = 'round';
-    c.beginPath(); c.roundRect(1, 34 + (f ? 8 : 0), 8, 22, 3); c.fill(); c.stroke();
-    c.beginPath(); c.roundRect(50, 30 - (f ? 4 : 0), 8, 24, 3); c.fill(); c.stroke();
-    c.fillStyle = HEX.HULK_D;
-    c.beginPath(); c.roundRect(16 + stride, 44, 9, 12, 3); c.fill(); c.stroke();
-    c.beginPath(); c.roundRect(34 - stride, 46, 9, 10, 3); c.fill(); c.stroke();
-    poly(c, [[6, 50], [4, 30], [16, 18], [30, 12], [46, 20], [56, 36], [50, 52]], lin(c, 4, 12, 56, 52, [[0, HEX.HULK_L], [0.45, HEX.HULK], [1, HEX.HULK_D]]), OUT, 2.5);
-    poly(c, [[16, 44], [12, 28], [22, 20], [36, 18], [46, 30], [42, 44]], lin(c, 12, 18, 46, 44, [[0, HEX.WHITE], [0.4, HEX.HULK_L], [1, HEX.HULK]]));
-    c.strokeStyle = HEX.HFIRE; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(22, 28); c.lineTo(28, 34); c.lineTo(26, 40); c.moveTo(40, 24); c.lineTo(36, 32); c.stroke();
-    c.fillStyle = HEX.INK; c.fillRect(24, 18, 14, 5);
-    eye(c, 28, 20, 1.7, HEX.HFIRE); eye(c, 36, 21, 1.7, HEX.HFIRE);
+    const st = [-1, 0, 1, 0][f], up = f % 2 ? 1.5 : 0;
+    for (const s of [-1, 1]) {
+      const lift = Math.max(0, s * st) * 5;
+      solid(c, (k) => k.roundRect(30 + s * 9 - 6, 43 - lift, 12, 13, 3), 20, 42, 42, 57, HEX.HULK, HEX.HULK_D, HEX.HULK_D);
+    }
+    solid(c, outline([[9, 26 - up], [15, 15 - up], [30, 10 - up], [45, 15 - up], [51, 26 - up], [45, 42], [37, 49], [23, 49], [15, 42]]), 9, 10, 51, 49, HEX.HULK_L, HEX.HULK, HEX.HULK_D);
+    poly(c, [[14, 23 - up], [18, 17 - up], [23, 16 - up], [18, 24 - up]], rgba(HEX.WHITE, 0.55));
+    // slab seams, then the furnace behind them
+    c.strokeStyle = HEX.HULK_D; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(15, 24 - up); c.lineTo(23, 27); c.lineTo(20, 40); c.moveTo(45, 24 - up); c.lineTo(37, 27); c.lineTo(40, 40); c.stroke();
+    glowDot(c, 30, 35, 13, rgba(HEX.HFIRE, 0.7));
+    poly(c, [[30, 27], [35, 33], [33, 41], [27, 42], [25, 33]], HEX.HFIRE_B, OUT, 1.6);
+    poly(c, [[30, 31], [32.6, 34.6], [31, 39], [28, 38], [27.6, 34]], HEX.HFIRE_H);
+    // head sunk between the shoulders
+    solid(c, outline([[21, 20 - up], [23, 9 - up], [30, 6 - up], [37, 9 - up], [39, 20 - up], [30, 24 - up]]), 21, 6, 39, 24, HEX.HULK_L, HEX.HULK, HEX.HULK_D);
+    c.fillStyle = HEX.INK; c.beginPath(); c.roundRect(23.5, 13 - up, 13, 5, 2); c.fill();
+    eye(c, 27, 15.5 - up, 1.8, HEX.HFIRE); eye(c, 33, 15.5 - up, 1.8, HEX.HFIRE);
+    for (const s of [-1, 1]) {
+      const y = 25 - up, sw = -s * st * 5;
+      solid(c, (k) => k.roundRect(30 + s * 22 - 5, y, 10, 15 + sw * 0.5, 4), 3, 24, 57, 46, HEX.HULK_L, HEX.HULK, HEX.HULK_D);
+      solid(c, (k) => k.roundRect(30 + s * 22 - 6.5, y + 12 + sw, 13, 12, 4), 30 + s * 22 - 7, y + 11, 30 + s * 22 + 7, y + 25, HEX.HULK_L, HEX.HULK, HEX.HULK_D);
+    }
   });
-  // Wraith — hooded spirit trailing a ragged tail
-  for (const f of [0, 1]) make('wraith' + f, 48, 52, (c) => {
+  // Wraith — deep hood, burning gaze, hands out for you, rags that stream behind it
+  for (const f of [0, 1, 2, 3]) make('wraith' + f, 48, 52, (c) => {
     foot(c, 24, 49, 12 * SHADOW.floatWidth, 4 * SHADOW.floatWidth, SHADOW.floatAlpha);
     c.save(); c.translate(24, 0);
-    const w = f ? 3 : -3;
-    c.beginPath(); c.moveTo(-14, 20); c.quadraticCurveTo(-16, 4, 0, 3); c.quadraticCurveTo(16, 4, 14, 20);
-    c.lineTo(12, 38); c.lineTo(6 + w, 34); c.lineTo(2, 48); c.lineTo(-3 + w, 36); c.lineTo(-9, 44); c.lineTo(-12, 34);
-    c.closePath();
-    c.fillStyle = lin(c, 0, 3, 0, 48, [[0, rgba(HEX.SPIRIT, 0.95)], [1, rgba(HEX.SPIRIT_D, 0.25)]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = HEX.INK; c.stroke();
-    ellipse(c, 0, 16, 9, 8, HEX.INK);
-    eye(c, -4, 16, 1.8, HEX.SPIRIT_L); eye(c, 4, 16, 1.8, HEX.SPIRIT_L);
+    const w = [-3, 0, 3, 0][f], u = [0, -2, 0, 2][f];
+    solid(c, (k) => {
+      k.moveTo(-13, 20); k.quadraticCurveTo(-15, 7, 1, 1); k.quadraticCurveTo(14, 6, 13, 20);
+      k.quadraticCurveTo(13, 30, 15 + w * 0.5, 39); k.lineTo(9 + w * 0.5, 35); k.lineTo(6 + w, 46); k.lineTo(1 + w * 0.6, 38);
+      k.lineTo(-4 + w * 1.3, 50); k.lineTo(-6 + w * 0.4, 37); k.lineTo(-13 + w, 42); k.quadraticCurveTo(-12, 30, -13, 20); k.closePath();
+    }, -14, 1, 14, 48, HEX.SPIRIT_L, HEX.SPIRIT, HEX.SPIRIT_D);
+    ellipse(c, 0, 16, 8.6, 8.6, HEX.INK);
+    ellipse(c, -6, 6.5, 3, 1.5, HEX.WHITE);
+    glare(c, -4, 16, 3, -1, HEX.HGLARE); glare(c, 4, 16, 3, 1, HEX.HGLARE);
+    for (const s of [-1, 1]) {
+      const y = 28 + s * u;
+      solid(c, outline([[s * 9, y - 4], [s * 17, y - 3], [s * 22, y - 7], [s * 20, y - 1], [s * 23, y + 1], [s * 18, y + 2], [s * 19, y + 6], [s * 14, y + 3], [s * 8, y + 4]]), s < 0 ? -22 : 8, y - 7, s < 0 ? -8 : 22, y + 6, HEX.SPIRIT_L, HEX.SPIRIT, HEX.SPIRIT_D, 1.6);
+    }
     c.restore();
   });
-  // Bloater — one lobe sticks out to the right, jagged mouth, inflate frame stays inside the frame
+  // Bloater — a stretched sac with its brood already looking out
   const bloater = (c, inf) => {
-    foot(c, 20, 44, 13, 4);
-    c.save(); c.translate(20, 26); c.scale(inf ? 1.1 : 0.86, inf ? 0.84 : 1.06);
-    c.beginPath();
-    c.moveTo(-2, -14);
-    c.bezierCurveTo(8, -16, 12, -4, 10, 2);
-    c.bezierCurveTo(24, 0, 26, 12, 12, 14);
-    c.bezierCurveTo(4, 20, -8, 12, -12, 4);
-    c.bezierCurveTo(-18, -4, -10, -14, -4, -12);
-    c.closePath();
-    c.fillStyle = lin(c, -16, -16, 24, 16, [[0, HEX.WHITE], [0.3, HEX.BOG_L], [0.7, HEX.BOG], [1, HEX.BOG_D]]);
-    c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.lineJoin = 'round'; c.stroke();
-    c.strokeStyle = OUT; c.lineWidth = 1.4;
-    c.beginPath(); c.moveTo(-6, 4); c.lineTo(-2, 8); c.lineTo(2, 3); c.lineTo(6, 8); c.lineTo(10, 3); c.stroke();
-    circle(c, -6, -6, 2.4, HEX.BOG_L);
-    c.restore();
-    eye(c, 14, inf ? 28 : 20, 2, HEX.HEYE); eye(c, 24, inf ? 26 : 18, 1.5, HEX.HEYE);
+    foot(c, 24, 44, 14, 4);
+    const k0 = inf ? 1 : 0;
+    for (const x of [13, 24, 35]) solid(c, (k) => k.ellipse(x, 42, 4.4, 3, 0, 0, TAU), x - 4, 39, x + 4, 45, HEX.BOG, HEX.BOG_D, HEX.BOG_D, 1.6);
+    solid(c, (k) => {
+      k.moveTo(2 + k0 * 2, 37); k.bezierCurveTo(1 + k0 * 2, 30, 8, 28, 17, 29); // small lobe
+      k.bezierCurveTo(16, 14 - k0 * 5, 24, 8 - k0 * 5, 33, 9 - k0 * 5); // big lobe
+      k.bezierCurveTo(45 - k0 * 3, 12 - k0 * 4, 47 - k0 * 4, 27, 43 - k0 * 3, 36); k.bezierCurveTo(38, 44, 8, 44, 2 + k0 * 2, 37); k.closePath();
+    }, 3, 8, 46, 42, HEX.BOG_L, HEX.BOG, HEX.BOG_D);
+    for (const [x, y, r, e] of [[29, 20 - k0 * 5, 6.4, 1.3], [36, 32 - k0 * 2, 4.8, 1], [12, 35 - k0 * 0.5, 4.2, 1]]) {
+      circle(c, x, y, r, HEX.BOG_D, OUT, 1.6);
+      eye(c, x - r * 0.35, y, 1.4 * e, HEX.HEYE); eye(c, x + r * 0.4, y, 1.4 * e, HEX.HEYE);
+    }
+    ellipse(c, 23, 15 - k0 * 4, 3.4, 2.2, HEX.WHITE);
   };
   make('splitter0', 48, 48, (c) => bloater(c, 0));
   make('splitter1', 48, 48, (c) => bloater(c, 5));
@@ -946,19 +989,24 @@ function drawEnemies() {
     circle(c, 14, 14, 8.5, lin(c, 6, 8, 22, 22, [[0, HEX.BOG_L], [1, HEX.BOG_D]]), OUT, 1.5);
     eye(c, 11, 13, 1.5, HEX.HEYE); eye(c, 17, 13, 1.5, HEX.HEYE);
   });
-  // Ram Beetle (charger)
+  // Ram Beetle (charger) — forked ram, armour plates, legs that scurry
   for (const f of [0, 1]) make('beetle' + f, 52, 48, (c) => {
     foot(c, 26, 43, 19, 5);
-    c.strokeStyle = OUT; c.lineWidth = 2.5;
-    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
-      c.beginPath(); c.moveTo(26 + s * 8, 26 + i * 6); c.lineTo(26 + s * 19, 30 + i * 6 + ((i + f) % 2 ? 3 : -2)); c.stroke();
+    c.strokeStyle = OUT; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [col, lw] of [[OUT, 4], [HEX.ROSE, 1.6]]) {
+      c.strokeStyle = col; c.lineWidth = lw;
+      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
+        const k = (i + f + (s > 0 ? 1 : 0)) % 2 ? 3 : -2;
+        c.beginPath(); c.moveTo(26 + s * 10, 24 + i * 6); c.lineTo(26 + s * 19, 22 + i * 7 + k); c.lineTo(26 + s * 22, 28 + i * 6 + k); c.stroke();
+      }
     }
-    ellipse(c, 26, 28, 15, 14, lin(c, 0, 14, 0, 42, [[0, HEX.ROSE], [1, HEX.HEYE_D]]), OUT, 2.5);
-    ellipse(c, 16, 20, 5, 3, rgba(HEX.WHITE, 0.65));
-    c.beginPath(); c.moveTo(26, 14); c.lineTo(26, 42); c.stroke();
-    poly(c, [[20, 16], [26, 0], [32, 16]], HEX.BONE, OUT, 2.5);
-    ellipse(c, 21, 22, 3, 5, rgba(HEX.WHITE, 0.25));
-    eye(c, 21, 15, 1.6, HEX.HGLARE); eye(c, 31, 15, 1.6, HEX.HGLARE);
+    solid(c, (k) => k.ellipse(26, 29, 15, 14.5, 0, 0, TAU), 13, 15, 37, 40, HEX.ROSE_L, HEX.ROSE, HEX.HEYE_D);
+    ellipse(c, 17.5, 25.5, 3.4, 2, rgba(HEX.WHITE, 0.8));
+    c.strokeStyle = OUT; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(26, 20); c.lineTo(26, 43); c.moveTo(13, 26); c.quadraticCurveTo(26, 32, 39, 26); c.moveTo(14, 35); c.quadraticCurveTo(26, 41, 38, 35); c.stroke();
+    solid(c, (k) => k.roundRect(16, 13, 20, 11, 5), 16, 13, 36, 24, HEX.ROSE, HEX.ROSE, HEX.HEYE_D);
+    solid(c, outline([[22, 16], [23, 8], [15, 1], [26, 4], [37, 1], [29, 8], [30, 16]]), 15, 1, 37, 16, HEX.WHITE, HEX.BONE, HEX.BONE);
+    glare(c, 20, 18.5, 2.6, -1, HEX.HGLARE); glare(c, 32, 18.5, 2.6, 1, HEX.HGLARE);
   });
   // Spitter — bloated toad that lobs venom orbs
   for (const f of [0, 1]) make('spitter' + f, 46, 44, (c) => {
@@ -968,6 +1016,7 @@ function drawEnemies() {
     c.beginPath(); c.ellipse(37, 36, 6, 3.2, 0.5, 0, TAU); c.fill(); c.stroke();
     ellipse(c, 23, 25, 15, 11, lin(c, 0, 12, 0, 36, [[0, HEX.SPIRIT], [1, HEX.SPIRIT_D]]), OUT, 2.5);
     ellipse(c, 23, 28, 8, 4, HEX.SPIRIT_L);
+    ellipse(c, 14, 19.5, 3.4, 1.8, HEX.WHITE);
     if (f) ellipse(c, 23, 31, 7, 4, HEX.ROSE_D, OUT, 1.4);
     else { c.strokeStyle = OUT; c.lineWidth = 1.5; c.beginPath(); c.moveTo(16, 30); c.lineTo(30, 30); c.stroke(); }
     circle(c, 11, 13, 4.5, HEX.SPIRIT, OUT, 1.5); circle(c, 35, 13, 4.5, HEX.SPIRIT, OUT, 1.5);

@@ -69,6 +69,7 @@ All contrast figures are WCAG 2.x ratios. All colour distances are CIE76 ΔE (La
 - **Sentinel [Rule]:** move its centred radial highlight (`atlas.js:893`) to upper-left of the centre.
 
 **Shadows**
+- **[Current]** creatures with a `gait` and all Bearers call `foot()` instead of `shadow()`: the game draws their shadow as its own particle, so it stays on the ground when the body hops or leans. Menus composite it back in `spriteURL`.
 - **[Current]** the `shadow()` helper (`atlas.js:86`) draws a black ellipse at alpha 0.45, centred under the sprite with no sideways offset.
 - **[Rule]** one rule for every character:
 
@@ -271,7 +272,7 @@ All have luminance between 0.005 and 0.011.
 | class | frames | timing |
 |---|---|---|
 | Bearers | 3: idle, `_s1`, `_s2` | walk phase `bob += dt·14` while moving (3 when idle); `_s1` when sin(bob) > 0.35, `_s2` when < −0.35; hop 3px (`game.js:2145-2148`) |
-| Enemies | 2: `name0` / `name1` | frame index = `(anim·rate) % frameCount`; rate = `d.anim` swaps/s, default 4 |
+| Enemies | 4: gloomling, moth, husk, wraith. 2: the rest | same clock, rate `d.anim` swaps/s, default 4. On top, each kind has a `gait` (hop, lumber, float, flap, skitter, toad, sway) posed in code by `poseEnemy` |
 | Bosses | 4: Matron, Colossus, Herald, Tyrant | same clock. Frame 0 and frame 1 differ by at least 10% of the opaque silhouette |
 | Hollow | 2 | 3 swaps/s, 4px bob at 3 rad/s |
 | Totem | 2: a core pulse | inert enemies step `(anim·2) % frameCount` |
@@ -294,11 +295,11 @@ All have luminance between 0.005 and 0.011.
 **Glow rules**
 - **[Current]** all glows are additive softglow or glow textures.
 - Player glow:
-  - scale 2.2 + 0.45·Kindle tier, alpha 0.32 + 0.06·tier
-  - tint `0xff9a40`, or `0xffe090` at tier ≥ 4
+  - scale 2.1 + 0.2·Kindle tier, alpha 0.32 + 0.04·tier, both capped at tier 2. Higher tiers show as embers rising off the Bearer: a wide pale glow greyed out the field
+  - tint EMBER at every tier
   - buff tints: Bloodrage `0xff3040`, Overclock `0x60ffc0`, Shatter `0x80e0ff`
 - **[Rule]**
-  - The player glow uses the Player Ember ramp only (EMBER, or EMBER_H at tier ≥ 4).
+  - The player glow and the Kindle edge glow use EMBER only, never EMBER_H: near-white additive light over a dark ground reads as grey haze. The edge glow stays at alpha ≤ 0.2.
   - Bloodrage moves to CRIMSON or EMBER_D, off the hostile red.
   - Big additive glows stay budgeted per frame (`game.js:1177`).
 
