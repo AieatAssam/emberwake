@@ -202,7 +202,7 @@ export function drawBosses(make, H) {
 
   // The eclipse itself: a black sun in a ring of fire, with a crown of blades and a furnace mouth
   function drawTyrant() {
-    const hot = [[0, HEX.SOL_H], [0.6, HEX.SOL_H], [0.84, HEX.SOL], [1, HEX.HFIRE]];
+    const hot = [[0, HEX.SOL_H], [0.74, HEX.SOL_H], [0.9, HEX.SOL], [1, HEX.HFIRE]];
     const fit = (x, y) => [Math.max(-114, Math.min(114, x)), Math.max(-142, Math.min(86, y))];
     for (let f = 0; f < 12; f++) make('tyrant' + f, 240, 240, (c) => {
       const atk = f >= WALK ? f - WALK : -1, idle = atk < 0, wind = atk === 0 || atk === 1;
@@ -215,27 +215,30 @@ export function drawBosses(make, H) {
       for (const layer of [0, 1]) for (let i = 0; i < n; i++) {
         if (i % 2 !== layer) continue;
         const a = (i / n) * TAU + Math.sin(phase + i * 1.7) * 0.05;
-        const len = (layer ? 22 : 32) + Math.sin(phase + i * 2.1) * 6 + (wind ? (atk ? 34 : 26) : atk === 2 ? -12 : 0);
-        const lean = 0.2 + Math.sin(phase + i) * 0.05, b = 0.21, R = 66;
+        const len = (layer ? 22 : 32) + Math.sin(phase + i * 2.1) * 10 + (wind ? (atk ? 34 : 26) : atk === 2 ? -12 : 0);
+        const lean = 0.2 + Math.sin(phase + i) * 0.09, b = 0.21, R = 66;
         const p = (ang, r) => fit(Math.cos(ang) * r, Math.sin(ang) * r);
         const [ax, ay] = p(a - b, R), [bx, by] = p(a + b, R), [tx, ty] = p(a + lean, R + len), [mx, my] = p(a - b * 0.5, R + len * 0.6), [nx, ny] = p(a + b * 1.1, R + len * 0.35);
         c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, tx, ty); c.quadraticCurveTo(nx, ny, bx, by); c.closePath();
         c.fillStyle = lin(c, Math.cos(a) * 62, Math.sin(a) * 62, tx, ty, hot); c.fill();
         c.lineWidth = 2.5; c.strokeStyle = HEX.HFIRE; c.stroke();
       }
-      const halo = wind ? 84 : 80 + (idle ? Math.cos(phase * 2) : 0);
-      c.fillStyle = radial(c, 0, 0, halo, [[0, HEX.SOL_H], [0.9, HEX.SOL_H], [0.96, HEX.SOL], [1, rgba(HEX.SOL, 0)]]);
+      const halo = wind ? 86 : 81 + (idle ? Math.cos(phase * 2) : 0);
+      c.fillStyle = radial(c, 0, 0, halo, [[0, HEX.SOL_H], [0.9, HEX.SOL_H], [0.96, HEX.SOL], [1, HEX.HFIRE]]);
       c.beginPath(); c.arc(0, 0, halo, 0, TAU); c.fill();
       // crown
-      for (const [a, h, w] of [[-2.38, 34, 9], [-0.76, 34, 9], [-1.98, 50, 11], [-1.16, 50, 11], [-1.57, 68, 13]]) {
+      for (const [a, h, w] of [[-2.36, 32, 7.5], [-0.78, 32, 7.5], [-1.97, 48, 9], [-1.17, 48, 9], [-1.57, 68, 11]]) {
         const H1 = 62 + h + (wind ? 8 : 0) + Math.sin(phase + a * 3) * 2, ca = Math.cos(a), sa = Math.sin(a);
         const q = (r, o) => fit(ca * r - sa * o, sa * r + ca * o);
         const pts = [q(58, -w), q(72, -w * 1.25), q(H1, 0), q(72, w * 1.25), q(58, w)];
         const xs = pts.map((v) => v[0]), ys = pts.map((v) => v[1]);
+        // a hot rim, so the blades cut out of the fire
+        c.beginPath(); outline(pts)(c); c.lineWidth = 8; c.strokeStyle = HEX.HFIRE; c.stroke();
         solid(c, outline(pts), Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), HEX.ECLIPSE_L, HEX.ECLIPSE_L, HEX.ECLIPSE, 4);
-        const [jx, jy] = q(77, 0); circle(c, jx, jy, 4.4, HEX.HGLARE, OUT, 1.6);
+        const [jx, jy] = q(77, 0); circle(c, jx, jy, 4.4, HEX.HEYE, OUT, 1.6); circle(c, jx - 1.2, jy - 1.4, 1.2, HEX.WHITE);
       }
       const R = 64;
+      c.beginPath(); c.arc(0, 0, R + 2, 0, TAU); c.lineWidth = 2.5; c.strokeStyle = HEX.HFIRE; c.stroke();
       c.beginPath(); c.arc(0, 0, R, 0, TAU);
       c.fillStyle = radial(c, -36, -32, 96, [[0, HEX.ECLIPSE_L], [1, HEX.ECLIPSE]]); c.fill();
       c.lineWidth = 4; c.strokeStyle = OUT; c.stroke();
@@ -268,16 +271,16 @@ export function drawBosses(make, H) {
       c.lineJoin = 'round'; c.lineCap = 'round';
       shadow(c, 55, 110, 24, 4, 0.26);
       solid(c, (k) => {
-        k.moveTo(55 + sw * 0.2, 6); k.bezierCurveTo(80, 9, 86, 36, 88, 62); k.lineTo(93 + sw * 0.4, 96); k.lineTo(82 + hem * 0.3, 90); k.lineTo(77 + hem, 112); k.lineTo(66 + hem * 0.3, 95);
-        k.lineTo(56 + hem, 113); k.lineTo(46 + hem * 0.3, 95); k.lineTo(35 + hem, 111); k.lineTo(28 + hem * 0.3, 91); k.lineTo(17 + sw * 0.4, 97); k.lineTo(22, 62);
-        k.bezierCurveTo(24, 36, 30, 9, 55 + sw * 0.2, 6); k.closePath();
+        k.moveTo(55 + sw * 0.2, 6); k.bezierCurveTo(78, 9, 80, 36, 80, 62); k.lineTo(88 + sw * 0.4, 96); k.lineTo(80 + hem * 0.3, 90); k.lineTo(77 + hem, 112); k.lineTo(66 + hem * 0.3, 95);
+        k.lineTo(56 + hem, 113); k.lineTo(46 + hem * 0.3, 95); k.lineTo(35 + hem, 111); k.lineTo(28 + hem * 0.3, 91); k.lineTo(22 + sw * 0.4, 97); k.lineTo(30, 62);
+        k.bezierCurveTo(30, 36, 32, 9, 55 + sw * 0.2, 6); k.closePath();
       }, 17, 6, 93, 112, HEX.ABYSS_L, HEX.ABYSS_L, HEX.ABYSS, 4);
       c.strokeStyle = HEX.ABYSS; c.lineWidth = 4;
       c.beginPath(); c.moveTo(40, 74); c.quadraticCurveTo(35, 84, 38 + hem * 0.4, 96); c.moveTo(56, 76); c.lineTo(57 + hem * 0.4, 97); c.moveTo(71, 74); c.quadraticCurveTo(76, 84, 73 + hem * 0.4, 96); c.stroke();
       for (const s of [-1, 1]) {
-        const y = 74 + Math.sin(t + s) * 4, x = 55 + s * 38;
-        limb(c, 55 + s * 27, 54, x, y, 7, 4, HEX.ABYSS_L, HEX.ABYSS_L, HEX.ABYSS, 2.5);
-        for (const [dx, dy] of [[-6, 13], [0, 16], [6, 13]]) limb(c, x + dx * 0.4, y + 1, x + dx, y + dy, 2.4, 0.6, HEX.FROST_H, HEX.FROST_L, HEX.FROST_L, 1.6);
+        const y = 50 + Math.sin(t + s) * 5, x = 55 + s * 44;
+        limb(c, 55 + s * 22, 62, x, y, 8, 4, HEX.ABYSS_L, HEX.ABYSS_L, HEX.ABYSS, 2.5);
+        for (const [dx, dy] of [[-6, -13], [0, -17], [5, -13]]) limb(c, x + dx * 0.4, y - 1, x + dx, y + dy, 2.4, 0.6, HEX.FROST_H, HEX.FROST_L, HEX.FROST_L, 1.6);
       }
       // mask
       solid(c, (k) => { k.moveTo(55, 18); k.bezierCurveTo(74, 19, 77, 36, 72, 50); k.lineTo(64, 68); k.lineTo(55, 73); k.lineTo(46, 68); k.lineTo(38, 50); k.bezierCurveTo(33, 36, 36, 19, 55, 18); k.closePath(); }, 34, 18, 76, 73, HEX.WHITE, HEX.FROST_H, HEX.FROST_L, 4);
