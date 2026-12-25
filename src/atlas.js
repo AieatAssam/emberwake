@@ -11,7 +11,7 @@ export const SS = 2;
 export const atlasCanvas = document.createElement('canvas');
 atlasCanvas.width = SIZE * SS;
 atlasCanvas.height = SIZE_H * SS;
-const actx = atlasCanvas.getContext('2d', { willReadFrequently: true });
+let actx = atlasCanvas.getContext('2d', { willReadFrequently: true });
 
 const frames = {};
 export const T = {};
@@ -39,6 +39,7 @@ function make(name, w, h, draw) {
   actx.rect(0, 0, w, h);
   actx.clip();
   gradName = name;
+  actx.frameW = w; actx.frameH = h;
   draw(actx, w, h);
   gradName = '';
   actx.restore();
@@ -117,6 +118,13 @@ function shadow(c, x, y, rx, ry = rx * 0.35, alpha = SHADOW.alpha) {
   c.save(); c.translate(x, y); c.scale(rx, ry);
   c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore();
   gradDepth--;
+}
+// Creatures that hop, float or lean keep their shadow out of the sprite: the game draws it on the
+// ground beneath them (see FOOT in game.js). Values are relative to the frame centre, in logical px.
+export const FOOT = {};
+function foot(c, x, y, rx, ry, alpha = SHADOW.alpha) {
+  const f = { w: c.frameW, h: c.frameH };
+  FOOT[gradName.replace(/(\d+|_s\d)$/, '')] = { x: x - f.w / 2, y, h: f.h, rx, ry, alpha };
 }
 function eye(c, x, y, r, col) {
   glowDot(c, x, y, r * 2.2, col);
@@ -568,7 +576,7 @@ function boots(c, cx, col, boot) {
 function drawCharacters() {
   // Kael — Ashen Warden: grey hood, big amber eyes, trailing ember-orange scarf, lantern holding the last Ember
   makeChar('warden', (c) => {
-    shadow(c, 32, 59, 17, 5);
+    foot(c, 32, 59, 17, 5);
     boots(c, 32, HEX.SLATE_D, HEX.SLATE_D);
     // scarf tail streams behind, swaying with the stride
     c.fillStyle = HEX.EMBER_D; c.strokeStyle = OUT; c.lineWidth = 2.5;
@@ -592,7 +600,7 @@ function drawCharacters() {
   });
   // Ysolde — Rime Oracle: long frost-white hair, crystal tiara, star-bright eyes, floating-orb staff
   makeChar('oracle', (c) => {
-    shadow(c, 32, 59, 16, 5);
+    foot(c, 32, 59, 16, 5);
     // long hair behind
     c.fillStyle = HEX.FROST_H; c.strokeStyle = OUT; c.lineWidth = 2.5;
     c.beginPath(); c.moveTo(16, 18); c.bezierCurveTo(8, 34, 12, 48, 20 + STEP * 2, 52); c.lineTo(44 + STEP * 2, 52); c.bezierCurveTo(52, 48, 56, 34, 48, 18); c.closePath(); c.fill(); c.stroke();
@@ -616,7 +624,7 @@ function drawCharacters() {
   });
   // Pip — Clockwork Tinker: tiny, spiky ginger hair, huge goggles, gap-toothed grin, spinning-gear backpack
   makeChar('tinker', (c) => {
-    shadow(c, 32, 59, 16, 5);
+    foot(c, 32, 59, 16, 5);
     // brass backpack + gear + antenna
     c.fillStyle = HEX.R_BRONZE; c.strokeStyle = OUT; c.lineWidth = 2.5;
     c.beginPath(); c.roundRect(38, 32, 15, 18, 4); c.fill(); c.stroke();
@@ -648,7 +656,7 @@ function drawCharacters() {
   });
   // Grahm — Blood Reaver: huge pauldrons, horned helm, toothy war-grin, crescent axe over the shoulder
   makeChar('reaver', (c) => {
-    shadow(c, 32, 59, 19, 5);
+    foot(c, 32, 59, 19, 5);
     // axe behind
     c.strokeStyle = HEX.WOOD; c.lineWidth = 4; c.beginPath(); c.moveTo(50, 56); c.lineTo(54 + STEP, 8); c.stroke();
     c.beginPath(); c.moveTo(54 + STEP, 6); c.quadraticCurveTo(68, 16, 58, 32); c.quadraticCurveTo(61, 20, 53 + STEP, 17); c.closePath();
@@ -672,7 +680,7 @@ function drawCharacters() {
   });
   // Brannoc — The Bellwright: round, jolly, braided copper beard, great bronze bell on his back, big hammer
   makeChar('bellwright', (c) => {
-    shadow(c, 32, 59, 20, 5);
+    foot(c, 32, 59, 20, 5);
     // bell behind, swings with the stride
     c.save(); c.translate(44, 26); c.rotate(STEP * 0.1);
     c.beginPath(); c.moveTo(-9, -12); c.quadraticCurveTo(-11, 6, -16, 13); c.lineTo(16, 13); c.quadraticCurveTo(11, 6, 9, -12); c.quadraticCurveTo(0, -19, -9, -12);
@@ -702,7 +710,7 @@ function drawCharacters() {
   });
   // Lune — Moon Dancer: violet ponytail, moon circlet, a cheeky wink, long fluttering scarf, poised stance
   makeChar('dancer', (c) => {
-    shadow(c, 32, 59, 15, 5);
+    foot(c, 32, 59, 15, 5);
     // ponytail + scarf trail behind
     c.fillStyle = HEX.R_VIOLET; c.strokeStyle = OUT; c.lineWidth = 2.5;
     c.beginPath(); c.moveTo(44, 10); c.bezierCurveTo(60, 8 + STEP * 2, 60, 30, 52, 38 - STEP * 3); c.bezierCurveTo(54, 26, 52, 18, 44, 18); c.closePath(); c.fill(); c.stroke();
@@ -731,7 +739,7 @@ function drawCharacters() {
   });
   // Sable — Gloam Hunter: slim, hooded teal cloak with a fur collar, rakish scarf, sharp amber eyes, crossbow + quiver
   makeChar('hunter', (c) => {
-    shadow(c, 32, 59, 15, 5);
+    foot(c, 32, 59, 15, 5);
     c.save(); c.translate(46, 32); c.rotate(0.35);
     c.fillStyle = HEX.WOOD; c.strokeStyle = OUT; c.lineWidth = 2.5;
     c.beginPath(); c.roundRect(-4.5, -4, 9, 20, 3); c.fill(); c.stroke();
@@ -771,7 +779,7 @@ function drawCharacters() {
   });
   // Orin — Hearthkeeper: broad, stocky, thick gold-brown coat, kindly bearded face, pole lantern and an iron-and-ember shield
   makeChar('hearthkeeper', (c) => {
-    shadow(c, 32, 59, 21, 5);
+    foot(c, 32, 59, 21, 5);
     boots(c, 32, HEX.WOOD_D, HEX.WOOD_D);
     // pole + great lantern (left hand)
     c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(9, 57); c.lineTo(10, 16); c.stroke();
@@ -841,7 +849,7 @@ function fillSteep(c, path, x0, y0, x1, y1, stops) {
 function drawEnemies() {
   // Gloomling — open mouth, ragged hem. No smile. Frame 1 squashes.
   for (const f of [0, 1]) make('gloomling' + f, 40, 40, (c) => {
-    shadow(c, 20, 36, 14, 4);
+    foot(c, 20, 36, 14, 4);
     c.save(); c.translate(20, 32); c.scale(f ? 1.12 : 1, f ? 0.86 : 1);
     c.beginPath(); c.moveTo(-14, -8);
     c.bezierCurveTo(-16, -18, -6, -26, 1, -25); c.bezierCurveTo(10, -24, 15, -14, 12, -6);
@@ -858,7 +866,7 @@ function drawEnemies() {
   });
   // Dusk Moth — fast, fluttering
   for (const f of [0, 1]) make('moth' + f, 40, 40, (c) => {
-    shadow(c, 20, 36, 10 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
+    foot(c, 20, 36, 10 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
     c.save(); c.translate(20, 19);
     const wy = f ? 0.55 : 1;
     for (const s of [-1, 1]) {
@@ -877,7 +885,7 @@ function drawEnemies() {
   });
   // Husk — hunched shoulders, dragging arms, a real stride
   for (const f of [0, 1]) make('husk' + f, 60, 60, (c) => {
-    shadow(c, 30, 55, 22, 6);
+    foot(c, 30, 55, 22, 6);
     const stride = f ? 6 : 0;
     c.fillStyle = HEX.HULK; c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineJoin = 'round';
     c.beginPath(); c.roundRect(1, 34 + (f ? 8 : 0), 8, 22, 3); c.fill(); c.stroke();
@@ -894,7 +902,7 @@ function drawEnemies() {
   });
   // Wraith — hooded spirit trailing a ragged tail
   for (const f of [0, 1]) make('wraith' + f, 48, 52, (c) => {
-    shadow(c, 24, 49, 12 * SHADOW.floatWidth, 4 * SHADOW.floatWidth, SHADOW.floatAlpha);
+    foot(c, 24, 49, 12 * SHADOW.floatWidth, 4 * SHADOW.floatWidth, SHADOW.floatAlpha);
     c.save(); c.translate(24, 0);
     const w = f ? 3 : -3;
     c.beginPath(); c.moveTo(-14, 20); c.quadraticCurveTo(-16, 4, 0, 3); c.quadraticCurveTo(16, 4, 14, 20);
@@ -908,7 +916,7 @@ function drawEnemies() {
   });
   // Bloater — one lobe sticks out to the right, jagged mouth, inflate frame stays inside the frame
   const bloater = (c, inf) => {
-    shadow(c, 20, 44, inf ? 16 : 11, 4);
+    foot(c, 20, 44, 13, 4);
     c.save(); c.translate(20, 26); c.scale(inf ? 1.1 : 0.86, inf ? 0.84 : 1.06);
     c.beginPath();
     c.moveTo(-2, -14);
@@ -929,7 +937,7 @@ function drawEnemies() {
   make('splitter0', 48, 48, (c) => bloater(c, 0));
   make('splitter1', 48, 48, (c) => bloater(c, 5));
   for (const f of [0, 1]) make('broodling' + f, 28, 28, (c) => {
-    shadow(c, 14, 25, 8, 2.5);
+    foot(c, 14, 25, 8, 2.5);
     c.strokeStyle = OUT; c.lineWidth = 1.5; c.lineCap = 'round';
     [[-11, 4], [-8, 10], [8, 10], [11, 4]].forEach(([dx, dy], i) => {
       const k = (i + f) % 2 ? 2 : -2;
@@ -940,7 +948,7 @@ function drawEnemies() {
   });
   // Ram Beetle (charger)
   for (const f of [0, 1]) make('beetle' + f, 52, 48, (c) => {
-    shadow(c, 26, 43, 19, 5);
+    foot(c, 26, 43, 19, 5);
     c.strokeStyle = OUT; c.lineWidth = 2.5;
     for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
       c.beginPath(); c.moveTo(26 + s * 8, 26 + i * 6); c.lineTo(26 + s * 19, 30 + i * 6 + ((i + f) % 2 ? 3 : -2)); c.stroke();
@@ -954,7 +962,7 @@ function drawEnemies() {
   });
   // Spitter — bloated toad that lobs venom orbs
   for (const f of [0, 1]) make('spitter' + f, 46, 44, (c) => {
-    shadow(c, 23, 40, 17, 4);
+    foot(c, 23, 40, 17, 4);
     c.fillStyle = HEX.SPIRIT_D; c.strokeStyle = OUT; c.lineWidth = 1.5;
     c.beginPath(); c.ellipse(9, 36, 6, 3.2, -0.5, 0, TAU); c.fill(); c.stroke();
     c.beginPath(); c.ellipse(37, 36, 6, 3.2, 0.5, 0, TAU); c.fill(); c.stroke();
@@ -967,7 +975,7 @@ function drawEnemies() {
   });
   // Sentinel — floating spiked eye (late-game elite fodder)
   for (const f of [0, 1]) make('sentinel' + f, 64, 64, (c) => {
-    shadow(c, 32, 60, 14 * SHADOW.floatWidth, 4 * SHADOW.floatWidth, SHADOW.floatAlpha);
+    foot(c, 32, 60, 14 * SHADOW.floatWidth, 4 * SHADOW.floatWidth, SHADOW.floatAlpha);
     c.save(); c.translate(32, 28); c.rotate(f ? 0.2 : 0);
     poly(c, star(0, 0, 27, 15, 8), HEX.SHROUD_D, OUT, 2.5);
     c.restore();
@@ -979,7 +987,7 @@ function drawEnemies() {
 
   // Cinder Imp — squat ember-bodied imp with a flame tuft (Ashfields)
   for (const f of [0, 1]) make('imp' + f, 40, 42, (c) => {
-    shadow(c, 20, 38, 11, 3.5);
+    foot(c, 20, 38, 11, 3.5);
     const hop = f ? -2 : 0;
     c.save(); c.translate(0, hop);
     // flame tuft
@@ -1004,7 +1012,7 @@ function drawEnemies() {
   });
   // Frost Wisp — drifting pale flame of ice with orbiting crystal shards (Rimewood)
   for (const f of [0, 1]) make('frostwisp' + f, 44, 48, (c) => {
-    shadow(c, 22, 44, 9 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
+    foot(c, 22, 44, 9 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
     glowDot(c, 22, 22, 20, rgba(HEX.FROST, 0.45));
     c.save(); c.translate(22, 24);
     c.beginPath(); c.moveTo(0, -20 + f * 2);
@@ -1061,7 +1069,7 @@ function drawEnemies() {
   });
   // Glass Scarab — fast glassy desert beetle: iridescent turquoise/gold shell, wings and legs flicker
   for (const f of [0, 1]) make('scarab' + f, 40, 40, (c) => {
-    shadow(c, 20, 35, 11, 3);
+    foot(c, 20, 35, 11, 3);
     c.save(); c.translate(20, 21);
     // legs
     c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round';
@@ -1096,7 +1104,7 @@ function drawEnemies() {
   });
   // Candle Acolyte — hooded cultist wraith of a ruined cathedral, pale tattered robes, guttering candle
   for (const f of [0, 1]) make('acolyte' + f, 46, 50, (c) => {
-    shadow(c, 23, 46, 13, 3.5);
+    foot(c, 23, 46, 13, 3.5);
     const w = f ? 2.5 : -2.5;
     c.save(); c.translate(23, 0);
     // robe
@@ -1654,7 +1662,7 @@ function drawObjectives() {
   });
   // Sunbearer — golden scarab carrying a glowing sun disc (enemy texture)
   for (const f of [0, 1]) make('sunbearer' + f, 40, 40, (c) => {
-    shadow(c, 20, 36, 14, 4);
+    foot(c, 20, 36, 14, 4);
     c.translate(0, -3);
     glowDot(c, 20, 15, 18, rgba(HEX.R_GOLD, 0.7));
     c.lineCap = 'round';
@@ -1789,7 +1797,7 @@ function drawNewScenery() {
 // Storm kite enemy — crackling storm ray, 2-frame flap
 function drawExtraEnemies() {
   for (const f of [0, 1]) make('stormkite' + f, 40, 40, (c) => {
-    shadow(c, 20, 37, 11 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
+    foot(c, 20, 37, 11 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
     glowDot(c, 20, 18, 20, rgba(HEX.FROST, 0.4));
     c.save(); c.translate(20, 17);
     const wy = f ? 0.6 : 1, tail = f ? 3 : -3;
@@ -1818,7 +1826,7 @@ function drawExtraEnemies() {
 function drawNewBearers() {
   // Wren — the Wayfarer: windblown teal-and-sand cloak, wide-brim hat, staff with hanging lantern, satchel, boots
   makeChar('wren', (c) => {
-    shadow(c, 32, 59, 15, 5);
+    foot(c, 32, 59, 15, 5);
     // windblown cloak tail
     c.fillStyle = HEX.OBJ_D; c.strokeStyle = OUT; c.lineWidth = 2.5;
     c.beginPath(); c.moveTo(25, 33); c.quadraticCurveTo(10, 34 + STEP * 2, 1, 46 - STEP * 3); c.lineTo(5, 53 - STEP * 2); c.quadraticCurveTo(13, 46, 26, 46); c.closePath(); c.fill(); c.stroke();
@@ -1853,7 +1861,7 @@ function drawNewBearers() {
   });
   // Mordrel — the Pactbound: gaunt scholar-priest, crimson-and-black coat, contract scrolls + chains, pact brand
   makeChar('mordrel', (c) => {
-    shadow(c, 32, 59, 15, 5);
+    foot(c, 32, 59, 15, 5);
     // orbiting scrolls behind
     const orb = (x, y, rot) => {
       c.save(); c.translate(x, y + STEP * 0.8); c.rotate(rot);
@@ -2089,6 +2097,17 @@ export function makeEdgeGlowCanvas() {
   return g;
 }
 
+// Icons are only ever shown as <img>, so they live on their own sheet and leave atlas rows to the sprites.
+const iconCanvas = document.createElement('canvas');
+function drawIconSheet() {
+  const keep = [actx, sx, sy, sh];
+  iconCanvas.width = SIZE * SS; iconCanvas.height = 256 * SS;
+  actx = iconCanvas.getContext('2d');
+  sx = sy = sh = 0;
+  drawIcons();
+  [actx, sx, sy, sh] = keep;
+}
+
 export function buildAtlas() {
   drawFX();
   drawProjectiles();
@@ -2099,11 +2118,12 @@ export function buildAtlas() {
   drawEnemies();
   drawDecor();
   drawDigits();
-  drawIcons();
+  drawIconSheet();
   groundSeed = seed;
   if (import.meta.env.DEV) { window.__frames = frames; window.__grads = gradCounts; window.__atlasUse = sy + sh; }
   const source = new CanvasSource({ resource: atlasCanvas, resolution: SS, scaleMode: 'linear', autoGenerateMipmaps: false });
   for (const k in frames) {
+    if (k.startsWith('icon_')) continue;
     const f = frames[k];
     T[k] = new Texture({ source, frame: new Rectangle(f.x, f.y, f.w, f.h) });
   }
@@ -2126,11 +2146,11 @@ export function buildAtlas() {
 const iconCache = {};
 export function iconURL(name) {
   if (iconCache[name]) return iconCache[name];
-  const f = frames['icon_' + name] || frames[name];
+  const icon = frames['icon_' + name], f = icon || frames[name];
   if (!f) return '';
   const cv = document.createElement('canvas');
   cv.width = f.w * SS; cv.height = f.h * SS;
-  cv.getContext('2d').drawImage(atlasCanvas, f.x * SS, f.y * SS, f.w * SS, f.h * SS, 0, 0, f.w * SS, f.h * SS);
+  cv.getContext('2d').drawImage(icon ? iconCanvas : atlasCanvas, f.x * SS, f.y * SS, f.w * SS, f.h * SS, 0, 0, f.w * SS, f.h * SS);
   return (iconCache[name] = cv.toDataURL());
 }
 export function spriteURL(name, scale = 1) {
@@ -2141,6 +2161,8 @@ export function spriteURL(name, scale = 1) {
   cv.width = f.w * scale; cv.height = f.h * scale;
   const c = cv.getContext('2d');
   c.imageSmoothingEnabled = true;
+  const ft = FOOT[name.replace(/(\d+|_s\d)$/, '')];
+  if (ft) { c.save(); c.scale(scale, scale); shadow(c, ft.x + f.w / 2, ft.y, ft.rx, ft.ry, ft.alpha); c.restore(); }
   c.drawImage(atlasCanvas, f.x * SS, f.y * SS, f.w * SS, f.h * SS, 0, 0, f.w * scale, f.h * scale);
   return (iconCache[key] = cv.toDataURL());
 }

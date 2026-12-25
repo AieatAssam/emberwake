@@ -104,7 +104,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); 
 #flare.ready, #flarebtn.ready { --glow-c: var(--pal-r-pink); }
 #flarebtn.ready { opacity: 1; border-color: var(--pal-white); box-shadow: var(--glow-2); }
 
-#toasts { position: absolute; top: 34%; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#toasts { position: absolute; top: 19%; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .toast { font-family: var(--display); font-weight: 900; font-size: clamp(18px, 3.4vw, 30px); letter-spacing: 4px; text-align: center; --glow-c: var(--pal-ink); text-shadow: var(--glow-1), 0 2px 2px var(--pal-ink); animation: toast 2.6s ease-out forwards; color: var(--pal-white); padding: 0 12px; }
 .toast.boss { color: var(--pal-heye); --glow-c: var(--pal-hfire); text-shadow: var(--glow-2), 0 2px 2px var(--pal-ink); font-size: clamp(22px, 4.5vw, 40px); }
 .toast.warn { color: var(--pal-rose-l); }
@@ -460,7 +460,7 @@ body.touch #pausebtn { width: 46px; height: 46px; font-size: 16px; right: calc(1
 body.touch #flarebtn { width: 88px; height: 88px; font-size: 40px; right: calc(14px + var(--sar)); bottom: calc(76px + var(--sab)); }
 body.touch .card.pick { padding: 14px 12px; }
 body.touch .toggle { min-height: 44px; }
-body.touch #toasts { top: 28%; }
+body.touch #toasts { top: 20%; }
 
 /* short landscape phones: shrink chrome so panels and the playfield fit */
 @media (height <= 500px) {
