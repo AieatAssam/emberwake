@@ -44,7 +44,7 @@ export const HOSTILE = Object.freeze({
   HFIRE: 0xff4a2a, // Hostile Fire: cracks, vents, volatile halo, telegraphs
   HFIRE_H: 0xffa08c, // Hostile Fire Core
   HEYE: 0xff3a6a, // Hostile Signal: enemy eyes, boss halo, boss bar
-  HGLARE: 0xe8ff4a, // Hostile Glare: yellow enemy eyes, tyrant crown jewels
+  HGLARE: 0xe8ff4a, // Hostile Glare: yellow enemy eyes
   HEYE_D: 0x5a0f1c, // Hostile Signal Deep: pupils, boss bar dark
   GLOOM_D: 0x62509a,
   GLOOM: 0x8a62c8,

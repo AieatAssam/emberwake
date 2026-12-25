@@ -542,290 +542,7 @@ function drawPickups() {
 }
 
 // ---------- characters ----------
-// STEP (-1, 0, 1) poses the legs for the walk cycle frames
-let STEP = 0;
-// Each Bearer gets an idle frame plus two stepping frames (_s1, _s2)
-function makeChar(name, draw) {
-  for (const [suffix, st] of [['', 0], ['_s1', 1], ['_s2', -1]]) {
-    STEP = st;
-    make(name + suffix, 64, 64, (c) => { c.translate(0, st ? -1 : 0); draw(c); });
-  }
-  STEP = 0;
-}
-// Bearers are drawn chibi: oversized heads, big glossy eyes, a strong silhouette and one signature prop each.
-function bigEye(c, x, y, iris, rx = 3.6, ry = 4.6) {
-  ellipse(c, x, y, rx, ry, HEX.WHITE, OUT, 1.6);
-  ellipse(c, x + 0.4, y + 0.7, rx * 0.72, ry * 0.78, iris);
-  circle(c, x + 0.4, y + 1, rx * 0.36, HEX.INK);
-  circle(c, x - 0.9, y - 1.5, 1.3, HEX.WHITE);
-}
-function smile(c, x, y, w, col = OUT) {
-  c.strokeStyle = col; c.lineWidth = 1.6; c.lineCap = 'round';
-  c.beginPath(); c.arc(x, y, w, 0.25, Math.PI - 0.25); c.stroke();
-}
-function blush(c, x, y) { ellipse(c, x, y, 3.2, 2, rgba(HEX.CRIMSON, 0.55)); }
-// short chibi legs with boots
-function boots(c, cx, col, boot) {
-  const l = STEP * 3;
-  for (const [dx, lift] of [[-6, Math.max(0, l)], [2, Math.max(0, -l)]]) {
-    c.fillStyle = col; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(cx + dx + STEP, 49 - lift, 6, 8, 2); c.fill(); c.stroke();
-    c.fillStyle = boot; c.beginPath(); c.roundRect(cx + dx - 1 + STEP, 55 - lift, 8, 4, 2); c.fill(); c.stroke();
-  }
-}
-function drawCharacters() {
-  // Kael — Ashen Warden: grey hood, big amber eyes, trailing ember-orange scarf, lantern holding the last Ember
-  makeChar('warden', (c) => {
-    foot(c, 32, 59, 17, 5);
-    boots(c, 32, HEX.SLATE_D, HEX.SLATE_D);
-    // scarf tail streams behind, swaying with the stride
-    c.fillStyle = HEX.EMBER_D; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(24, 36); c.quadraticCurveTo(10, 38 + STEP * 2, 4, 46 - STEP * 2); c.lineTo(9, 50 - STEP * 2); c.quadraticCurveTo(16, 44, 26, 42); c.closePath(); c.fill(); c.stroke();
-    poly(c, [[19, 50], [21, 33], [43, 33], [45, 50]], HEX.SLATE_L, OUT, 2.5);
-    poly(c, [[26, 50], [27, 36], [37, 36], [38, 50]], HEX.SLATE_L);
-    c.fillStyle = HEX.EMBER; c.beginPath(); c.roundRect(22, 33, 20, 6, 3); c.fill(); c.stroke(); // scarf wrap
-    // big hood
-    c.beginPath(); c.moveTo(16, 30); c.bezierCurveTo(14, 8, 28, 3, 32, 3); c.bezierCurveTo(36, 3, 50, 8, 48, 30); c.quadraticCurveTo(32, 36, 16, 30);
-    c.fillStyle = lin(c, 0, 3, 0, 32, [[0, HEX.SLATE_L], [1, HEX.SLATE]]); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    ellipse(c, 32, 21, 11.5, 9.5, HEX.INK);
-    bigEye(c, 27.5, 21, HEX.EMBER); bigEye(c, 36.5, 21, HEX.EMBER);
-    glowDot(c, 27.5, 21, 7, rgba(HEX.EMBER, 0.35)); glowDot(c, 36.5, 21, 7, rgba(HEX.EMBER, 0.35));
-    // lantern
-    c.strokeStyle = HEX.SLATE_D; c.lineWidth = 2.5; c.beginPath(); c.moveTo(46, 38); c.lineTo(51, 42); c.stroke();
-    glowDot(c, 52, 49, 15, rgba(HEX.EMBER, 0.9));
-    c.fillStyle = HEX.EMBER_L; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(47, 43, 10, 12, 3); c.fill(); c.stroke();
-    circle(c, 52, 49, 3.4, HEX.EMBER_H);
-    poly(c, [[52, 36], [55, 42], [49, 42]], HEX.EMBER);
-  });
-  // Ysolde — Rime Oracle: long frost-white hair, crystal tiara, star-bright eyes, floating-orb staff
-  makeChar('oracle', (c) => {
-    foot(c, 32, 59, 16, 5);
-    // long hair behind
-    c.fillStyle = HEX.FROST_H; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(16, 18); c.bezierCurveTo(8, 34, 12, 48, 20 + STEP * 2, 52); c.lineTo(44 + STEP * 2, 52); c.bezierCurveTo(52, 48, 56, 34, 48, 18); c.closePath(); c.fill(); c.stroke();
-    boots(c, 32, HEX.FROST_D, HEX.FROST_D);
-    poly(c, [[18 + STEP * 2, 54], [22, 33], [42, 33], [46 + STEP * 2, 54]], HEX.R_BLUE, OUT, 2.5);
-    poly(c, [[26 + STEP, 54], [28, 36], [36, 36], [38 + STEP, 54]], HEX.FROST_L);
-    c.fillStyle = HEX.FROST; c.beginPath(); c.roundRect(24, 34, 16, 4, 2); c.fill();
-    // head
-    circle(c, 32, 21, 13, HEX.BONE, OUT, 2.5);
-    c.fillStyle = HEX.FROST_H; c.beginPath(); c.moveTo(19, 22); c.bezierCurveTo(18, 6, 46, 6, 45, 22); c.quadraticCurveTo(40, 12, 32, 13); c.quadraticCurveTo(24, 12, 19, 22);
-    c.fill(); c.stroke();
-    bigEye(c, 27, 23, HEX.R_BLUE, 3.4, 4.4); bigEye(c, 37, 23, HEX.R_BLUE, 3.4, 4.4);
-    blush(c, 22.5, 28); blush(c, 41.5, 28); smile(c, 32, 28.5, 2.2);
-    // tiara
-    poly(c, [[22, 11], [25, 0], [29, 8], [32, -2], [35, 8], [39, 0], [42, 11]], HEX.FROST_L, OUT, 2.5);
-    glowDot(c, 32, 5, 7, rgba(HEX.FROST_L, 0.8));
-    // staff with floating orb
-    c.strokeStyle = HEX.FROST_H; c.lineWidth = 2.5; c.beginPath(); c.moveTo(52, 56); c.lineTo(53, 28); c.stroke();
-    glowDot(c, 53, 22 + STEP, 13, rgba(HEX.FROST, 0.9));
-    poly(c, [[53, 14 + STEP], [57, 22 + STEP], [53, 30 + STEP], [49, 22 + STEP]], HEX.FROST_H, HEX.FROST_D, 1.5);
-  });
-  // Pip — Clockwork Tinker: tiny, spiky ginger hair, huge goggles, gap-toothed grin, spinning-gear backpack
-  makeChar('tinker', (c) => {
-    foot(c, 32, 59, 16, 5);
-    // brass backpack + gear + antenna
-    c.fillStyle = HEX.R_BRONZE; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(38, 32, 15, 18, 4); c.fill(); c.stroke();
-    c.save(); c.translate(45.5, 41); c.rotate(STEP * 0.5);
-    c.fillStyle = HEX.EMBER_L; c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; c.lineTo(Math.cos(a) * (i % 2 ? 4 : 6), Math.sin(a) * (i % 2 ? 4 : 6)); } c.closePath(); c.fill(); c.lineWidth = 1.2; c.stroke(); c.restore();
-    c.strokeStyle = HEX.SLATE_L; c.lineWidth = 2.5; c.beginPath(); c.moveTo(48, 32); c.lineTo(50, 18); c.stroke();
-    glowDot(c, 50, 17, 7, rgba(HEX.OBJ, 0.95));
-    boots(c, 30, HEX.WOOD, HEX.R_GOLD_D);
-    // overalls
-    poly(c, [[19, 51], [20, 34], [42, 34], [43, 51]], HEX.FROST_D, OUT, 2.5);
-    c.fillStyle = HEX.EMBER_H; c.beginPath(); c.roundRect(24, 34, 14, 9, 3); c.fill(); c.stroke();
-    circle(c, 31, 40, 1.6, HEX.R_BRONZE);
-    // head
-    circle(c, 30, 22, 13.5, HEX.SKIN, OUT, 2.5);
-    poly(c, [[16, 18], [14, 8], [21, 12], [22, 2], [28, 9], [32, 0], [35, 9], [41, 3], [41, 12], [47, 10], [44, 20], [30, 12]], HEX.EMBER_D, OUT, 2.5);
-    // goggles over eyes
-    c.fillStyle = HEX.WOOD; c.fillRect(16, 19, 28, 4);
-    circle(c, 24, 23, 7, HEX.SLATE_D, OUT, 2); circle(c, 37, 23, 7, HEX.SLATE_D, OUT, 2.5);
-    circle(c, 24, 23, 5, HEX.OBJ); circle(c, 37, 23, 5, HEX.OBJ);
-    circle(c, 25, 24, 2.3, HEX.SLATE_D); circle(c, 38, 24, 2.3, HEX.SLATE_D);
-    circle(c, 22.6, 21, 1.6, HEX.WHITE); circle(c, 35.6, 21, 1.6, HEX.WHITE);
-    // grin with a gap
-    c.fillStyle = HEX.WOOD_D; c.beginPath(); c.arc(30.5, 31, 4.6, 0.1, Math.PI - 0.1); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
-    c.fillStyle = HEX.WHITE; c.fillRect(28, 28.4, 2.6, 2.6); c.fillRect(32, 28.4, 2.6, 2.6);
-    // wrench
-    c.save(); c.translate(11, 44); c.rotate(-0.5 + STEP * 0.2);
-    c.fillStyle = HEX.SLATE_H; c.beginPath(); c.roundRect(-2, -12, 4, 20, 2); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
-    c.beginPath(); c.arc(0, -13, 5, 0.5, TAU - 0.5); c.stroke(); c.restore();
-  });
-  // Grahm — Blood Reaver: huge pauldrons, horned helm, toothy war-grin, crescent axe over the shoulder
-  makeChar('reaver', (c) => {
-    foot(c, 32, 59, 19, 5);
-    // axe behind
-    c.strokeStyle = HEX.WOOD; c.lineWidth = 4; c.beginPath(); c.moveTo(50, 56); c.lineTo(54 + STEP, 8); c.stroke();
-    c.beginPath(); c.moveTo(54 + STEP, 6); c.quadraticCurveTo(68, 16, 58, 32); c.quadraticCurveTo(61, 20, 53 + STEP, 17); c.closePath();
-    c.fillStyle = HEX.FROST_H; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    boots(c, 32, HEX.WOOD_D, HEX.WOOD_D);
-    poly(c, [[16, 51], [18, 33], [46, 33], [48, 51]], HEX.CRIMSON, OUT, 2.5);
-    poly(c, [[25, 51], [27, 36], [37, 36], [39, 51]], HEX.CRIMSON);
-    c.fillStyle = HEX.WOOD_D; c.fillRect(17, 45, 30, 4); circle(c, 32, 47, 3, HEX.EMBER_L, OUT, 1.5);
-    // pauldrons
-    for (const x of [14, 50]) { circle(c, x, 33, 8, HEX.SLATE_L, OUT, 2.5); circle(c, x - 1.5, 31, 3, HEX.SLATE_H); poly(c, [[x - 3, 26], [x, 17], [x + 3, 26]], HEX.BONE, OUT, 1.5); }
-    // helm
-    c.fillStyle = HEX.SLATE_L; c.beginPath(); c.roundRect(17, 6, 30, 28, 11); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
-    poly(c, [[19, 14], [6, 0], [10, 17]], HEX.BONE, OUT, 2); poly(c, [[45, 14], [58, 0], [54, 17]], HEX.BONE, OUT, 2.5);
-    c.fillStyle = HEX.INK; c.beginPath(); c.roundRect(21, 15, 22, 11, 4); c.fill();
-    // angry brows + glowing eyes + teeth
-    c.strokeStyle = HEX.INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(22, 13); c.lineTo(30, 17); c.moveTo(42, 13); c.lineTo(34, 17); c.stroke();
-    ellipse(c, 27, 21, 2.8, 2.4, HEX.EMBER_D); ellipse(c, 37, 21, 2.8, 2.4, HEX.EMBER_D);
-    circle(c, 26.4, 20.4, 0.9, HEX.WHITE); circle(c, 36.4, 20.4, 0.9, HEX.WHITE);
-    c.fillStyle = HEX.R_LIGHT; c.beginPath(); c.roundRect(24, 28, 16, 5, 2); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke();
-    c.strokeStyle = OUT; c.lineWidth = 1.2; c.beginPath(); for (let x = 27; x < 40; x += 3.2) { c.moveTo(x, 28); c.lineTo(x, 33); } c.stroke();
-  });
-  // Brannoc — The Bellwright: round, jolly, braided copper beard, great bronze bell on his back, big hammer
-  makeChar('bellwright', (c) => {
-    foot(c, 32, 59, 20, 5);
-    // bell behind, swings with the stride
-    c.save(); c.translate(44, 26); c.rotate(STEP * 0.1);
-    c.beginPath(); c.moveTo(-9, -12); c.quadraticCurveTo(-11, 6, -16, 13); c.lineTo(16, 13); c.quadraticCurveTo(11, 6, 9, -12); c.quadraticCurveTo(0, -19, -9, -12);
-    c.fillStyle = lin(c, -16, 0, 16, 0, [[0, HEX.R_GOLD_D], [0.45, HEX.EMBER_L], [1, HEX.R_GOLD_D]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.fillStyle = HEX.EMBER_L; c.fillRect(-15, 9, 30, 3);
-    circle(c, 0, 16, 3.2, HEX.WOOD, OUT, 1.5);
-    c.restore();
-    boots(c, 30, HEX.WOOD_D, HEX.WOOD_D);
-    // barrel body + apron
-    c.fillStyle = HEX.WOOD; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(15, 31, 32, 21, 9); c.fill(); c.stroke();
-    poly(c, [[20, 34], [42, 34], [40, 52], [22, 52]], HEX.R_GOLD_D);
-    c.fillStyle = HEX.R_BRONZE; c.fillRect(20, 41, 22, 3);
-    // head: broad, bushy brows, big copper beard
-    circle(c, 31, 20, 14.5, HEX.SKIN, OUT, 2.5);
-    c.fillStyle = HEX.WOOD_D; c.beginPath(); c.roundRect(16, 5, 30, 8, 4); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
-    c.beginPath(); c.moveTo(17, 24); c.quadraticCurveTo(14, 42, 31, 46); c.quadraticCurveTo(48, 42, 45, 24); c.quadraticCurveTo(31, 33, 17, 24);
-    c.fillStyle = HEX.EMBER_D; c.fill(); c.lineWidth = 2.5; c.stroke();
-    c.strokeStyle = HEX.EMBER_D; c.lineWidth = 1.4; c.beginPath(); c.moveTo(25, 33); c.lineTo(25, 42); c.moveTo(31, 34); c.lineTo(31, 44); c.moveTo(37, 33); c.lineTo(37, 42); c.stroke();
-    c.strokeStyle = HEX.EMBER_D; c.lineWidth = 4; c.beginPath(); c.moveTo(22, 15); c.lineTo(29, 17); c.moveTo(40, 15); c.lineTo(33, 17); c.stroke();
-    bigEye(c, 26, 20, HEX.EMBER_L, 3, 3.8); bigEye(c, 36, 20, HEX.EMBER_L, 3, 3.8);
-    ellipse(c, 31, 24.5, 3, 2.3, HEX.SKIN_D, OUT, 1.4); smile(c, 31, 26.5, 4);
-    // hammer
-    c.strokeStyle = HEX.WOOD; c.lineWidth = 4; c.beginPath(); c.moveTo(13, 49); c.lineTo(9, 32); c.stroke();
-    c.fillStyle = HEX.SLATE_H; c.beginPath(); c.roundRect(2, 26, 15, 9, 3); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
-  });
-  // Lune — Moon Dancer: violet ponytail, moon circlet, a cheeky wink, long fluttering scarf, poised stance
-  makeChar('dancer', (c) => {
-    foot(c, 32, 59, 15, 5);
-    // ponytail + scarf trail behind
-    c.fillStyle = HEX.R_VIOLET; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(44, 10); c.bezierCurveTo(60, 8 + STEP * 2, 60, 30, 52, 38 - STEP * 3); c.bezierCurveTo(54, 26, 52, 18, 44, 18); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = HEX.VOID;
-    c.beginPath(); c.moveTo(24, 36); c.quadraticCurveTo(8, 36 - STEP * 2, 2, 50 + STEP * 2); c.lineTo(8, 54 + STEP * 2); c.quadraticCurveTo(14, 44, 26, 42); c.closePath(); c.fill(); c.stroke();
-    boots(c, 32, HEX.SLATE_D, HEX.MOON);
-    poly(c, [[22, 51], [24, 33], [40, 33], [42, 51]], HEX.FROST_D, OUT, 2.5);
-    poly(c, [[28, 51], [29, 36], [35, 36], [36, 51]], HEX.FROST_H);
-    c.fillStyle = HEX.MOON; c.beginPath(); c.roundRect(23, 33, 18, 5, 2.5); c.fill(); c.stroke();
-    // head
-    circle(c, 32, 21, 13, HEX.BONE, OUT, 2.5);
-    c.fillStyle = HEX.R_VIOLET; c.beginPath(); c.moveTo(18, 22); c.bezierCurveTo(16, 4, 48, 4, 46, 22); c.quadraticCurveTo(42, 12, 36, 14); c.lineTo(32, 9); c.lineTo(28, 15); c.quadraticCurveTo(22, 12, 18, 22);
-    c.fill(); c.lineWidth = 2.5; c.stroke();
-    // winking eye + open eye
-    bigEye(c, 37, 23, HEX.VOID, 3.4, 4.4);
-    c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.arc(27, 23, 3.2, 0.15, Math.PI - 0.15, true); c.stroke();
-    blush(c, 22, 28); blush(c, 42, 28);
-    c.fillStyle = HEX.CRIMSON; c.beginPath(); c.arc(33, 28.4, 3, 0.1, Math.PI - 0.1); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
-    // moon circlet
-    glowDot(c, 32, 9, 8, rgba(HEX.SLATE_H, 0.9));
-    c.fillStyle = HEX.WHITE; c.beginPath(); c.arc(32, 9, 4.6, 0, TAU); c.fill();
-    c.fillStyle = HEX.R_VIOLET; c.beginPath(); c.arc(33.8, 8, 3.8, 0, TAU); c.fill();
-    ellipse(c, 20, 8, 3.4, 2, HEX.WHITE);
-    // glaive
-    c.strokeStyle = HEX.SLATE_H; c.lineWidth = 2.5; c.beginPath(); c.arc(12, 44, 7, -1.2, 1.6 + STEP * 0.2); c.stroke();
-  });
-  // Sable — Gloam Hunter: slim, hooded teal cloak with a fur collar, rakish scarf, sharp amber eyes, crossbow + quiver
-  makeChar('hunter', (c) => {
-    foot(c, 32, 59, 15, 5);
-    c.save(); c.translate(46, 32); c.rotate(0.35);
-    c.fillStyle = HEX.WOOD; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(-4.5, -4, 9, 20, 3); c.fill(); c.stroke();
-    c.fillStyle = HEX.SAND; c.fillRect(-4, 5, 8, 2);
-    for (const [dx, col] of [[-2.5, HEX.EMBER_D], [0, HEX.R_LIGHT], [2.5, HEX.EMBER_D]]) poly(c, [[dx, -4], [dx + 2, -9], [dx - 2, -9]], col, OUT, 1.4);
-    c.restore();
-    c.fillStyle = HEX.EMBER; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(24, 35); c.quadraticCurveTo(10, 36 + STEP * 2, 3, 43 - STEP * 3); c.lineTo(9, 49 - STEP * 2); c.quadraticCurveTo(15, 42, 27, 41); c.closePath(); c.fill(); c.stroke();
-    c.strokeStyle = HEX.SKIN; c.lineWidth = 1.4; c.beginPath(); c.moveTo(8, 42 - STEP); c.lineTo(11, 45 - STEP); c.stroke();
-    boots(c, 32, HEX.MOSS, HEX.MOSS_L);
-    poly(c, [[21, 52], [24, 33], [40, 33], [43, 52]], lin(c, 21, 33, 43, 52, [[0, HEX.MOSS_L], [0.35, HEX.MOSS_L], [1, HEX.MOSS]]), OUT, 2.5);
-    poly(c, [[24, 33], [29, 42], [35, 42], [40, 33]], HEX.MOSS_L);
-    poly(c, [[27, 52], [28, 36], [36, 36], [37, 52]], HEX.MOSS_L);
-    c.strokeStyle = HEX.MOSS_D; c.lineWidth = 1.4; c.beginPath(); c.moveTo(25, 48); c.lineTo(25, 40); c.moveTo(39, 48); c.lineTo(39, 40); c.stroke();
-    c.fillStyle = HEX.WOOD; c.fillRect(22, 44, 20, 3); circle(c, 32, 45.5, 2, HEX.EMBER_L, OUT, 1.4);
-    c.beginPath(); c.moveTo(17, 30); c.bezierCurveTo(14, 8, 26, 2, 32, 2); c.bezierCurveTo(38, 2, 50, 8, 47, 30); c.quadraticCurveTo(32, 36, 17, 30);
-    c.fillStyle = lin(c, 0, 2, 0, 32, [[0, HEX.MOSS_L], [0.7, HEX.MOSS_L], [1, HEX.MOSS]]); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    ellipse(c, 22, 8, 3.6, 2.2, HEX.WHITE);
-    poly(c, [[32, 2], [36, 0], [38, 6]], HEX.MOSS, OUT, 1.4);
-    ellipse(c, 32, 22, 11, 9.5, HEX.MOSS_L);
-    ellipse(c, 32, 25, 8.5, 6.5, HEX.SKIN);
-    ellipse(c, 32, 17, 11, 4, rgba(HEX.MOSS, 0.85));
-    bigEye(c, 27.8, 22, HEX.EMBER, 3.1, 3.4); bigEye(c, 36.2, 22, HEX.EMBER, 3.1, 3.4);
-    c.strokeStyle = OUT; c.lineWidth = 1.4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(23.5, 17.5); c.lineTo(30, 19.5); c.moveTo(40.5, 17.5); c.lineTo(34, 19.5); c.stroke();
-    c.beginPath(); c.moveTo(29.5, 29); c.quadraticCurveTo(33, 30.2, 36, 28); c.stroke();
-    c.fillStyle = HEX.BONE; c.strokeStyle = OUT; c.lineWidth = 1.4;
-    for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(21 + i * 4.4, 33.5 + (i % 2) * 1.2, 4, 0, TAU); c.fill(); c.stroke(); }
-    c.fillStyle = HEX.EMBER_D; c.beginPath(); c.roundRect(23, 32, 12, 4.5, 2); c.fill(); c.stroke();
-    c.save(); c.translate(44, 40); c.scale(1.3, 1.3); c.rotate(-0.25 + STEP * 0.06);
-    c.fillStyle = HEX.WOOD; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(-3, -9, 5, 18, 2); c.fill(); c.stroke();
-    c.lineCap = 'round'; c.beginPath(); c.moveTo(-11, -3); c.quadraticCurveTo(-1, -12, 10, -4); c.stroke();
-    poly(c, [[0, -9], [1.4, -13], [2.8, -9]], HEX.FROST_H, OUT, 1.4);
-    c.restore();
-    circle(c, 46, 47, 3, HEX.SKIN, OUT, 1.4);
-  });
-  // Orin — Hearthkeeper: broad, stocky, thick gold-brown coat, kindly bearded face, pole lantern and an iron-and-ember shield
-  makeChar('hearthkeeper', (c) => {
-    foot(c, 32, 59, 21, 5);
-    boots(c, 32, HEX.WOOD_D, HEX.WOOD_D);
-    // pole + great lantern (left hand)
-    c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(9, 57); c.lineTo(10, 16); c.stroke();
-    c.strokeStyle = HEX.WOOD; c.lineWidth = 1.6; c.beginPath(); c.moveTo(9, 57); c.lineTo(10, 16); c.stroke();
-    glowDot(c, 11, 11, 17, rgba(HEX.EMBER, 0.85));
-    c.fillStyle = HEX.WOOD_L; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(4, 4, 14, 15, 3); c.fill(); c.stroke();
-    ellipse(c, 11, 12, 4.6, 5.6, HEX.EMBER_H);
-    glowDot(c, 11, 12, 5, rgba(HEX.WHITE, 0.95));
-    c.strokeStyle = HEX.EMBER_L; c.lineWidth = 1.6; c.beginPath(); c.moveTo(7, 5); c.lineTo(7, 18); c.moveTo(15, 5); c.lineTo(15, 18); c.stroke();
-    poly(c, [[4, 4], [11, -1], [18, 4]], HEX.WOOD_L, OUT, 1.6); circle(c, 11, -1, 1.6, HEX.EMBER_L, OUT, 1.4);
-    // stocky coat
-    c.fillStyle = lin(c, 0, 30, 0, 54, [[0, HEX.R_BRONZE], [1, HEX.R_GOLD_D]]); c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.roundRect(13, 30, 38, 24, 10); c.fill(); c.stroke();
-    poly(c, [[28, 32], [36, 32], [38, 54], [26, 54]], HEX.EMBER_L);
-    c.strokeStyle = OUT; c.lineWidth = 1.4; c.beginPath(); c.moveTo(32, 33); c.lineTo(32, 54); c.stroke();
-    for (const y of [38, 44, 50]) circle(c, 29, y, 1.6, HEX.WOOD, OUT, 1.4);
-    c.fillStyle = HEX.WOOD; c.fillRect(14, 45, 36, 4); c.fillStyle = HEX.EMBER_L; c.fillRect(29, 44.5, 6, 5); // belt + buckle
-    // fur-trimmed collar
-    c.fillStyle = HEX.BONE; c.strokeStyle = OUT; c.lineWidth = 1.6;
-    for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(17 + i * 5, 32 + (i % 2) * 1.2, 4.2, 0, TAU); c.fill(); c.stroke(); }
-    // head
-    circle(c, 32, 19, 14.5, HEX.SKIN, OUT, 2.5);
-    c.fillStyle = HEX.R_GOLD_D; c.beginPath(); c.moveTo(17, 17); c.bezierCurveTo(14, 2, 50, 2, 47, 17); c.quadraticCurveTo(40, 8, 32, 10); c.quadraticCurveTo(24, 8, 17, 17);
-    c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    // big silver-brown beard
-    c.beginPath(); c.moveTo(18, 24); c.quadraticCurveTo(14, 42, 32, 46); c.quadraticCurveTo(50, 42, 46, 24); c.quadraticCurveTo(32, 32, 18, 24);
-    c.fillStyle = HEX.BONE; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.strokeStyle = HEX.SAND; c.lineWidth = 1.4; c.beginPath(); c.moveTo(26, 34); c.lineTo(26, 41); c.moveTo(32, 36); c.lineTo(32, 43); c.moveTo(38, 34); c.lineTo(38, 41); c.stroke();
-    c.strokeStyle = HEX.WOOD_L; c.lineWidth = 2.5; c.beginPath(); c.moveTo(22, 14); c.quadraticCurveTo(26, 13, 29.5, 15.5); c.moveTo(42, 14); c.quadraticCurveTo(38, 13, 34.5, 15.5); c.stroke();
-    bigEye(c, 26.5, 19.5, HEX.R_GOLD_D, 3, 3.8); bigEye(c, 37.5, 19.5, HEX.R_GOLD_D, 3, 3.8);
-    ellipse(c, 32, 25, 3.4, 2.6, HEX.SKIN_D, OUT, 1.4);
-    blush(c, 21.5, 25); blush(c, 42.5, 25);
-    smile(c, 32, 29.5, 3.6);
-    // ember shield (right hand)
-    c.save(); c.translate(52, 41 + STEP * 0.5);
-    glowDot(c, 0, 0, 16, rgba(HEX.EMBER, 0.6));
-    circle(c, 0, 0, 11, lin(c, -10, -10, 10, 10, [[0, HEX.SLATE_H], [1, HEX.SLATE]]), OUT, 2.5);
-    circle(c, 0, 0, 7.5, HEX.SLATE_D, OUT, 1.4);
-    glowDot(c, 0, 0, 7, HEX.EMBER); circle(c, 0, 0, 3, HEX.EMBER_H);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; circle(c, Math.cos(a) * 9.2, Math.sin(a) * 9.2, 0.9, HEX.FROST_H); }
-    c.restore();
-  });
-}
-
-// ---------- enemies ----------
+// ---------- volume helpers ----------
 // Short horizontal ramps. A single ramp across a boss is under one level per pixel, which the
 // flat-share test counts as no shading. Each band is one plate.
 function fillSteep(c, path, x0, y0, x1, y1, stops) {
@@ -861,8 +578,9 @@ function solid(c, trace, x0, y0, x1, y1, L, M, D, lw = 2.5) {
   c.beginPath(); trace(c);
   c.fillStyle = lin(c, x0, y0, x1, y1, [[0, L], [0.5, M], [1, D]]); c.fill();
   c.clip();
-  edge(-w * 0.13, -h * 0.12, rgba(D, 0.6));
-  edge(w * 0.07, h * 0.08, rgba(HEX.WHITE, 0.4));
+  // capped, so the light on a boss is a rim and not a stripe
+  edge(-Math.min(9, w * 0.13), -Math.min(9, h * 0.12), rgba(D, 0.6));
+  edge(Math.min(4, w * 0.07), Math.min(4, h * 0.08), rgba(HEX.WHITE, 0.4));
   c.restore();
   c.beginPath(); trace(c);
   c.lineWidth = lw; c.lineJoin = 'round'; c.strokeStyle = OUT; c.stroke();
@@ -873,6 +591,315 @@ function glare(c, x, y, s, side, col) {
   glowDot(c, x, y, s * 2.4, rgba(col, 0.5));
   poly(c, [[x + side * s, y - s * 0.9], [x - side * s * 1.1, y + s * 0.2], [x - side * s * 0.3, y + s], [x + side * s * 0.8, y + s * 0.5]], col, HEX.INK, 1.2);
 }
+// STEP (-1, 0, 1) poses the legs for the walk cycle frames
+let STEP = 0;
+// Each Bearer gets an idle frame plus two stepping frames (_s1, _s2)
+// fit scales a wide pose about the feet, and dx slides it, so props stay inside the frame
+function makeChar(name, draw, fit = 1, dx = 0) {
+  for (const [suffix, st] of [['', 0], ['_s1', 1], ['_s2', -1]]) {
+    STEP = st;
+    make(name + suffix, 64, 64, (c) => { c.translate(32 + dx, 59 - (st ? 1 : 0)); c.scale(fit, fit); c.translate(-32, -59); draw(c); });
+  }
+  STEP = 0;
+}
+// Bearers are drawn chibi: oversized heads, big glossy eyes, a strong silhouette and one signature prop each.
+function bigEye(c, x, y, iris, rx = 3.6, ry = 4.6) {
+  ellipse(c, x, y, rx, ry, HEX.WHITE, OUT, 1.6);
+  ellipse(c, x + 0.4, y + 0.7, rx * 0.72, ry * 0.78, iris);
+  circle(c, x + 0.4, y + 1, rx * 0.36, HEX.INK);
+  circle(c, x - 0.9, y - 1.5, 1.3, HEX.WHITE);
+}
+function smile(c, x, y, w, col = OUT) {
+  c.strokeStyle = col; c.lineWidth = 1.6; c.lineCap = 'round';
+  c.beginPath(); c.arc(x, y, w, 0.25, Math.PI - 0.25); c.stroke();
+}
+function blush(c, x, y) { ellipse(c, x, y, 3.2, 2, rgba(HEX.CRIMSON, 0.55)); }
+// Two short legs that really step: the lifted foot tucks up under the coat
+function stride(c, cx, L, M, D, w = 5.5) {
+  for (const s of [-1, 1]) {
+    const y = -Math.max(0, STEP * s) * 5, x = cx + s * w;
+    solid(c, (k) => k.roundRect(x - 3.5, 46 + y, 7, 11, 2), x - 3.5, 46 + y, x + 3.5, 57 + y, M, M, D);
+    solid(c, (k) => k.roundRect(x - 5, 53.5 + y, 10, 6, 2.5), x - 5, 53 + y, x + 5, 60 + y, L, M, D);
+  }
+}
+// an arm that widens to the cuff, with a hand on the end of it
+function sleeve(c, x0, y0, x1, y1, L, M, D, hand = HEX.SKIN) {
+  const a = Math.atan2(y1 - y0, x1 - x0), ca = Math.cos(a), sa = Math.sin(a);
+  circle(c, x1 + ca * 2, y1 + sa * 2, 3.2, hand, OUT, 1.6);
+  solid(c, outline([[x0 - sa * 3, y0 + ca * 3], [x1 - sa * 4.4, y1 + ca * 4.4], [x1 + sa * 4.4, y1 - ca * 4.4], [x0 + sa * 3, y0 - ca * 3]]),
+    Math.min(x0, x1) - 4, Math.min(y0, y1) - 4, Math.max(x0, x1) + 4, Math.max(y0, y1) + 4, L, M, D);
+}
+function face(c, x, y, r, L = HEX.EMBER_H, M = HEX.SKIN, D = HEX.SKIN_D) {
+  solid(c, (k) => k.arc(x, y, r, 0, TAU), x - r, y - r, x + r * 1.25, y + r * 1.25, L, M, D);
+}
+// cloth streaming off the shoulders to the left
+function stream(c, x, y, len, w, L, M, D) {
+  const s = STEP * 2.5;
+  solid(c, (k) => {
+    k.moveTo(x, y); k.quadraticCurveTo(x - len * 0.55, y - 1 + s, x - len, y + len * 0.42 - s);
+    k.lineTo(x - len * 0.78, y + len * 0.45 - s * 0.6); k.lineTo(x - len * 0.72, y + len * 0.42 + w * 0.8 - s * 0.5);
+    k.quadraticCurveTo(x - len * 0.4, y + w + 1, x + 2, y + w); k.closePath();
+  }, x - len, y - 2, x + 2, y + len * 0.42 + w, L, M, D);
+}
+function drawCharacters() {
+  // Kael — Ashen Warden: hood with a bent tip, amber eyes in the dark of it, streaming ember scarf, the last Ember in a lantern
+  makeChar('warden', (c) => {
+    const [L, M, D] = [HEX.SLATE_H, HEX.SLATE_L, HEX.SLATE];
+    foot(c, 32, 59, 17, 5);
+    // cloak behind
+    solid(c, (k) => { k.moveTo(22, 32); k.quadraticCurveTo(13, 44, 12 - STEP, 55); k.lineTo(20, 52); k.lineTo(26, 56); k.lineTo(38, 56); k.lineTo(44, 52); k.lineTo(50 - STEP, 55); k.quadraticCurveTo(50, 42, 42, 32); k.closePath(); }, 12, 32, 50, 56, M, HEX.SLATE, HEX.SLATE_D);
+    stride(c, 32, M, HEX.SLATE, HEX.SLATE_D);
+    stream(c, 25, 34, 22, 7, HEX.EMBER_L, HEX.EMBER, HEX.EMBER_D);
+    solid(c, outline([[21, 51], [23, 33], [41, 33], [43, 51], [32, 53]]), 21, 33, 43, 53, L, M, D);
+    c.fillStyle = HEX.WOOD; c.fillRect(22.5, 43.5, 19, 3.4); circle(c, 32, 45, 2.2, HEX.EMBER_L, OUT, 1.4);
+    sleeve(c, 23, 37, 18, 45 + STEP, L, M, D);
+    sleeve(c, 41, 37, 49, 39 + STEP, L, M, D);
+    // the last Ember
+    const ly = 48 + STEP;
+    glowDot(c, 53, ly, 15, rgba(HEX.EMBER, 0.9));
+    c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.arc(53, ly - 7, 3.4, Math.PI, TAU); c.stroke();
+    solid(c, (k) => k.roundRect(47.5, ly - 7, 11, 14, 3), 47, ly - 7, 59, ly + 7, HEX.EMBER_H, HEX.EMBER_L, HEX.EMBER_D);
+    poly(c, [[53, ly - 5], [56, ly + 1], [53, ly + 4.5], [50, ly + 1]], HEX.WHITE);
+    // hood
+    solid(c, (k) => {
+      k.moveTo(15, 31); k.bezierCurveTo(12, 14, 20, 5, 29, 3); k.quadraticCurveTo(24, 1, 19, 6); k.quadraticCurveTo(19, -1, 37, 3.5);
+      k.bezierCurveTo(48, 8, 51, 18, 49, 31); k.quadraticCurveTo(32, 39, 15, 31); k.closePath();
+    }, 14, 0, 50, 35, L, M, D);
+    c.beginPath(); c.moveTo(20.5, 28); c.bezierCurveTo(18, 12, 28, 9, 32, 9); c.bezierCurveTo(36, 9, 46, 12, 43.5, 28); c.quadraticCurveTo(32, 33, 20.5, 28); c.closePath();
+    c.fillStyle = HEX.INK; c.fill();
+    glowDot(c, 27, 21, 9, rgba(HEX.EMBER, 0.5)); glowDot(c, 37, 21, 9, rgba(HEX.EMBER, 0.5));
+    bigEye(c, 27, 21, HEX.EMBER, 4, 4.8); bigEye(c, 37, 21, HEX.EMBER, 4, 4.8);
+    // scarf wrap
+    solid(c, (k) => k.roundRect(20, 30.5, 24, 7, 3.5), 20, 30, 44, 38, HEX.EMBER_L, HEX.EMBER, HEX.EMBER_D);
+  }, 0.98);
+  // Ysolde — Rime Oracle: hair to the floor, a crown of ice, tiered gown, crystal staff
+  makeChar('oracle', (c) => {
+    foot(c, 32, 59, 17, 5);
+    solid(c, (k) => { k.moveTo(18, 14); k.bezierCurveTo(6, 28, 13, 40, 6 + STEP * 2, 52); k.quadraticCurveTo(14, 53, 18 + STEP, 49); k.lineTo(21 + STEP, 56); k.lineTo(43 + STEP, 56); k.quadraticCurveTo(54, 44, 50, 28); k.quadraticCurveTo(52, 18, 45, 13); k.closePath(); }, 6, 12, 54, 56, HEX.WHITE, HEX.FROST_H, HEX.FROST);
+    stride(c, 32, HEX.FROST, HEX.FROST_D, HEX.FROST_D);
+    // gown: two tiers over a pale underskirt
+    solid(c, outline([[14 + STEP * 2, 55], [22, 40], [42, 40], [50 + STEP * 2, 55], [42 + STEP, 52], [37 + STEP, 57], [32 + STEP, 53], [27 + STEP, 57], [22 + STEP, 52]]), 14, 40, 50, 57, HEX.WHITE, HEX.FROST_L, HEX.FROST);
+    solid(c, outline([[18 + STEP, 48], [24, 32], [40, 32], [46 + STEP, 48], [39, 46], [32, 50], [25, 46]]), 18, 32, 46, 50, HEX.FROST_L, HEX.R_BLUE, HEX.FROST_D);
+    circle(c, 32, 39, 2.6, HEX.EMBER_L, OUT, 1.4);
+    sleeve(c, 25, 36, 18, 43 - STEP, HEX.FROST_L, HEX.R_BLUE, HEX.FROST_D);
+    // staff
+    c.lineCap = 'round'; c.strokeStyle = OUT; c.lineWidth = 4; c.beginPath(); c.moveTo(54, 58); c.lineTo(54, 26); c.stroke();
+    c.strokeStyle = HEX.SLATE_H; c.lineWidth = 1.6; c.stroke();
+    glowDot(c, 54, 17 + STEP, 14, rgba(HEX.FROST, 0.95));
+    solid(c, outline([[54, 5 + STEP], [59.5, 16 + STEP], [54, 28 + STEP], [48.5, 16 + STEP]]), 48, 5, 60, 28, HEX.WHITE, HEX.FROST_L, HEX.FROST_D);
+    sleeve(c, 39, 36, 49, 40, HEX.FROST_L, HEX.R_BLUE, HEX.FROST_D);
+    face(c, 32, 22, 13);
+    // fringe
+    solid(c, (k) => { k.moveTo(18, 27); k.bezierCurveTo(14, 4, 50, 4, 46, 27); k.quadraticCurveTo(43, 18, 38, 14); k.quadraticCurveTo(36, 19, 27, 19); k.quadraticCurveTo(21, 20, 18, 27); k.closePath(); }, 16, 8, 48, 27, HEX.WHITE, HEX.FROST_H, HEX.FROST);
+    bigEye(c, 27, 24.5, HEX.R_BLUE, 3.5, 4.4); bigEye(c, 37, 24.5, HEX.R_BLUE, 3.5, 4.4);
+    blush(c, 22.5, 30); blush(c, 41.5, 30); smile(c, 32, 29.5, 2.4);
+    glowDot(c, 32, 6, 10, rgba(HEX.FROST_L, 0.8));
+    solid(c, outline([[20, 14], [20, 7], [25, 10], [27, 4], [31, 8], [34, 2.5], [37, 8], [41, 4.5], [42, 10], [46, 8], [44, 14], [32, 11]]), 20, 0, 46, 13, HEX.WHITE, HEX.FROST_L, HEX.FROST);
+  });
+  // Pip — Clockwork Tinker: tiny, spiky ginger hair, huge goggles, gap-toothed grin, a turning gear on the back
+  makeChar('tinker', (c) => {
+    foot(c, 32, 59, 17, 5);
+    // backpack gear
+    c.save(); c.translate(48, 38); c.rotate(STEP * 0.4);
+    const teeth = [];
+    for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU, r = i % 4 < 2 ? 13 : 9.6; teeth.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    solid(c, outline(teeth), -13, -13, 13, 13, HEX.EMBER_L, HEX.R_BRONZE, HEX.R_GOLD_D);
+    circle(c, 0, 0, 4.5, HEX.OBJ, OUT, 2.5);
+    c.restore();
+    stride(c, 30, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D);
+    // shirt, dungarees
+    solid(c, (k) => k.roundRect(19, 32, 23, 20, 6), 19, 32, 42, 52, HEX.EMBER_H, HEX.EMBER_L, HEX.EMBER_D);
+    solid(c, outline([[19, 53], [20, 43], [24, 38], [37, 38], [41, 43], [42, 53]]), 19, 38, 42, 53, HEX.FROST, HEX.R_BLUE, HEX.FROST_D);
+    c.strokeStyle = OUT; c.lineWidth = 1.4; c.strokeRect(26, 42, 9, 6); circle(c, 26, 39.5, 1.5, HEX.EMBER_H); circle(c, 35, 39.5, 1.5, HEX.EMBER_H);
+    sleeve(c, 40, 37, 45, 45 - STEP, HEX.EMBER_H, HEX.EMBER_L, HEX.EMBER_D, HEX.WOOD_L);
+    // spanner, held up
+    c.save(); c.translate(9, 34 + STEP); c.rotate(-0.25 + STEP * 0.12);
+    solid(c, (k) => { k.moveTo(-2.5, 12); k.lineTo(-2.5, -6); k.quadraticCurveTo(-8, -9, -6, -17); k.lineTo(-2.5, -11); k.lineTo(2.5, -11); k.lineTo(6, -17); k.quadraticCurveTo(8, -9, 2.5, -6); k.lineTo(2.5, 12); k.closePath(); }, -7, -17, 7, 12, HEX.WHITE, HEX.SLATE_H, HEX.SLATE_L);
+    c.restore();
+    sleeve(c, 21, 37, 13, 38 + STEP, HEX.EMBER_H, HEX.EMBER_L, HEX.EMBER_D, HEX.WOOD_L);
+    face(c, 30, 24, 13.5);
+    solid(c, outline([[14, 25], [11, 17], [16, 16], [12, 7], [20, 10], [20, 1], [27, 7], [31, 1.5], [35, 7], [43, 1.5], [42, 10], [50, 8], [45, 16], [49, 20], [45, 25], [42, 16], [35, 13], [30, 16], [25, 13], [18, 16]]), 11, 0, 50, 25, HEX.EMBER_L, HEX.EMBER, HEX.EMBER_D);
+    // goggles
+    for (const x of [24, 36]) {
+      circle(c, x, 22, 6.2, lin(c, x - 6, 16, x + 6, 28, [[0, HEX.EMBER_L], [1, HEX.R_GOLD_D]]), OUT, 1.6);
+      circle(c, x, 22, 4.4, radial(c, x - 2, 20, 6, [[0, HEX.WHITE], [0.4, HEX.OBJ], [1, HEX.OBJ_D]]), OUT, 1.2);
+      circle(c, x + 0.6, 22.8, 1.7, HEX.INK); ellipse(c, x - 1.6, 20.2, 1.6, 1, HEX.WHITE);
+    }
+    blush(c, 20.5, 30.5); blush(c, 39.5, 30.5);
+    c.beginPath(); c.arc(30, 30.5, 4, 0, Math.PI); c.closePath(); c.fillStyle = HEX.WOOD_D; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
+    c.fillStyle = HEX.WHITE; c.fillRect(27.6, 31, 2, 1.8); c.fillRect(30.6, 31, 2, 1.8);
+  }, 0.94, 2);
+  // Grahm — Blood Reaver: ram-horned helm, spiked pauldrons, an axe as tall as the Bearer
+  makeChar('reaver', (c) => {
+    const [L, M, D] = [HEX.SLATE_H, HEX.SLATE_L, HEX.SLATE];
+    foot(c, 32, 59, 20, 5);
+    stride(c, 32, M, HEX.SLATE, HEX.SLATE_D, 7);
+    solid(c, outline([[17, 53], [18, 33], [46, 33], [47, 53], [40, 49], [32, 55], [24, 49]]), 17, 33, 47, 55, HEX.R_LIGHT, HEX.CRIMSON, HEX.WOOD_D);
+    solid(c, outline([[22, 33], [42, 33], [39, 43], [32, 46], [25, 43]]), 22, 33, 42, 46, L, M, D);
+    c.fillStyle = HEX.WOOD_D; c.fillRect(18.5, 45, 27, 4); circle(c, 32, 47, 3.2, HEX.EMBER_L, OUT, 1.6);
+    sleeve(c, 14, 39, 11, 48 + STEP, L, M, D, HEX.WOOD_L);
+    // great axe, planted head-down
+    c.save(); c.translate(52, 46); c.rotate(STEP * 0.06);
+    c.lineCap = 'round'; c.strokeStyle = OUT; c.lineWidth = 8; c.beginPath(); c.moveTo(0, 9); c.lineTo(0, -12); c.stroke();
+    c.strokeStyle = HEX.WOOD_L; c.lineWidth = 2.5; c.stroke();
+    for (const s of [-1, 1]) solid(c, (k) => { k.moveTo(s * 1.5, -4); k.lineTo(s * 6, -8); k.quadraticCurveTo(s * 13.5, 2, s * 6, 12); k.lineTo(s * 1.5, 8); k.closePath(); }, s * 6 - 6, -8, s * 6 + 6, 12, HEX.WHITE, HEX.FROST_H, HEX.SLATE_L);
+    c.restore();
+    sleeve(c, 49, 36, 51, 35, L, M, D, HEX.WOOD_L);
+    for (const s of [-1, 1]) {
+      const x = 32 + s * 17;
+      for (const k of [2, 8]) poly(c, [[x + s * k - 3, 30], [x + s * (k + 3), 21 + k * 0.5], [x + s * k + 3, 30]], HEX.BONE, OUT, 1.6);
+      solid(c, (k) => { k.ellipse(x, 36, 9.5, 8, 0, Math.PI, TAU); k.quadraticCurveTo(x + 6, 41, x, 41); k.quadraticCurveTo(x - 6, 41, x - 9.5, 36); }, x - 9, 28, x + 9, 41, L, M, D);
+    }
+    // horns curl forward
+    for (const s of [-1, 1]) solid(c, (k) => {
+      k.moveTo(32 + s * 11, 11); k.quadraticCurveTo(32 + s * 24, 8, 32 + s * 21, -1); k.quadraticCurveTo(32 + s * 32, 10, 32 + s * 23, 20); k.quadraticCurveTo(32 + s * 18, 24, 32 + s * 12, 20); k.closePath();
+    }, 32 + s * 21 - 10, 0, 32 + s * 21 + 10, 22, HEX.WHITE, HEX.BONE, HEX.WOOD_L);
+    solid(c, (k) => { k.moveTo(17, 32); k.lineTo(17, 17); k.bezierCurveTo(17, 1, 47, 1, 47, 17); k.lineTo(47, 32); k.lineTo(38, 36); k.lineTo(26, 36); k.closePath(); }, 17, 4, 47, 36, L, M, D);
+    poly(c, [[30, 5], [34, 5], [34, 18], [32, 21], [30, 18]], HEX.SLATE_H, OUT, 1.4);
+    // visor, lit from within
+    poly(c, [[20, 15], [31, 20], [33, 20], [44, 15], [43, 26], [34, 27], [32, 24], [30, 27], [21, 26]], HEX.INK);
+    for (const s of [-1, 1]) { glowDot(c, 32 + s * 6, 22, 8, rgba(HEX.EMBER, 0.7)); poly(c, [[32 + s * 10, 18.6], [32 + s * 2.6, 22.4], [32 + s * 4, 24.6], [32 + s * 9.6, 24]], HEX.EMBER_L); }
+    c.fillStyle = HEX.WOOD_D; c.beginPath(); c.roundRect(25, 28.5, 14, 5, 2); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
+    for (const x of [27.5, 31, 34.5]) poly(c, [[x - 1.6, 29], [x + 1.6, 29], [x, 33]], HEX.WHITE);
+  }, 0.94);
+  // Brannoc — The Bellwright: round and jolly, braided copper beard, great bronze bell on the back, big hammer
+  makeChar('bellwright', (c) => {
+    foot(c, 32, 59, 21, 5);
+    c.save(); c.translate(46, 25); c.rotate(0.16 + STEP * 0.12);
+    circle(c, 0, 19, 4, HEX.WOOD_L, OUT, 2.5);
+    c.strokeStyle = OUT; c.lineWidth = 2.5; c.beginPath(); c.arc(0, -17, 4, Math.PI, TAU); c.stroke();
+    solid(c, (k) => { k.moveTo(-8, -11); k.quadraticCurveTo(0, -21, 8, -11); k.quadraticCurveTo(9, 6, 16, 14); k.lineTo(16, 18); k.lineTo(-16, 18); k.lineTo(-16, 14); k.quadraticCurveTo(-9, 6, -8, -11); k.closePath(); }, -16, -17, 16, 18, HEX.EMBER_H, HEX.EMBER_L, HEX.R_GOLD_D);
+    c.strokeStyle = HEX.R_GOLD_D; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-12, 11); c.lineTo(12, 11); c.moveTo(-8, -6); c.lineTo(8, -6); c.stroke();
+    c.restore();
+    stride(c, 30, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D, 7);
+    solid(c, (k) => { k.moveTo(20, 31); k.lineTo(41, 31); k.quadraticCurveTo(51, 42, 46, 53); k.lineTo(15, 53); k.quadraticCurveTo(10, 42, 20, 31); k.closePath(); }, 12, 31, 48, 53, HEX.R_BRONZE, HEX.WOOD_L, HEX.WOOD);
+    solid(c, outline([[21, 40], [40, 40], [41, 55], [20, 55]]), 20, 40, 41, 55, HEX.EMBER_H, HEX.SAND, HEX.WOOD_L, 1.6);
+    sleeve(c, 44, 37, 49, 46 - STEP, HEX.R_BRONZE, HEX.WOOD_L, HEX.WOOD);
+    // hammer, shouldered
+    c.save(); c.translate(13, 36 + STEP); c.rotate(-0.14 + STEP * 0.1);
+    c.lineCap = 'round'; c.strokeStyle = OUT; c.lineWidth = 8; c.beginPath(); c.moveTo(0, 16); c.lineTo(0, -8); c.stroke();
+    c.strokeStyle = HEX.WOOD_L; c.lineWidth = 2.5; c.stroke();
+    solid(c, (k) => k.roundRect(-9, -19, 18, 13, 3), -9, -19, 9, -6, HEX.WHITE, HEX.SLATE_H, HEX.SLATE_L);
+    c.restore();
+    sleeve(c, 19, 37, 13, 42 + STEP, HEX.R_BRONZE, HEX.WOOD_L, HEX.WOOD);
+    face(c, 31, 20, 14);
+    // beard in three braids
+    solid(c, (k) => {
+      k.moveTo(17, 19); k.quadraticCurveTo(13, 34, 20, 40); k.lineTo(22 + STEP * 0.5, 47); k.lineTo(26, 42); k.lineTo(31 + STEP * 0.5, 51); k.lineTo(36, 42); k.lineTo(40 + STEP * 0.5, 47); k.lineTo(42, 40);
+      k.quadraticCurveTo(49, 34, 45, 19); k.quadraticCurveTo(42, 27, 36, 26); k.quadraticCurveTo(31, 24, 26, 26); k.quadraticCurveTo(20, 27, 17, 19); k.closePath();
+    }, 14, 19, 48, 50, HEX.EMBER, HEX.EMBER_D, HEX.EMBER_D);
+    c.strokeStyle = HEX.WOOD; c.lineWidth = 1.4; c.beginPath(); c.moveTo(25, 34); c.lineTo(23, 41); c.moveTo(31, 35); c.lineTo(31, 45); c.moveTo(37, 34); c.lineTo(39, 41); c.stroke();
+    for (const [x, y] of [[22, 43], [31, 46], [40, 43]]) { c.fillStyle = HEX.EMBER_L; c.fillRect(x - 2, y - 1.5, 4, 2.6); }
+    c.beginPath(); c.arc(31, 29, 3.6, 0, Math.PI); c.closePath(); c.fillStyle = HEX.WOOD_D; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
+    // felt cap
+    solid(c, (k) => { k.moveTo(15, 13); k.bezierCurveTo(16, -2, 46, -2, 47, 13); k.quadraticCurveTo(31, 9, 15, 13); k.closePath(); }, 15, 0, 47, 13, HEX.R_LIGHT, HEX.CRIMSON, HEX.WOOD_D);
+    c.strokeStyle = HEX.EMBER_D; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(21, 14.5); c.lineTo(28, 15.5); c.moveTo(41, 14.5); c.lineTo(34, 15.5); c.stroke();
+    bigEye(c, 26, 19.5, HEX.WOOD_L, 3, 3.6); bigEye(c, 36, 19.5, HEX.WOOD_L, 3, 3.6);
+    ellipse(c, 31, 24, 3.4, 2.6, HEX.SKIN_D, OUT, 1.4);
+  }, 0.97);
+  // Lune — Moon Dancer: violet ponytail, moon circlet, a cheeky wink, a crescent glaive on the turn
+  makeChar('dancer', (c) => {
+    const [L, M, D] = [HEX.MOON, HEX.R_VIOLET, HEX.VOID];
+    foot(c, 32, 59, 15, 5);
+    solid(c, (k) => { k.moveTo(42, 7); k.bezierCurveTo(66, 0 + STEP * 2, 64, 26, 53, 42 - STEP * 3); k.bezierCurveTo(54, 30, 52, 22, 43, 19); k.closePath(); }, 42, 4, 62, 42, L, M, D);
+    stream(c, 26, 34, 23, 6, L, M, D);
+    stride(c, 32, HEX.MOON, HEX.SLATE_H, HEX.SLATE_L);
+    // petal skirt
+    solid(c, outline([[17 + STEP * 2, 51], [25, 41], [39, 41], [47 + STEP * 2, 51], [40, 50], [36 + STEP, 55], [32, 50], [28 + STEP, 55], [24, 50]]), 17, 41, 47, 55, HEX.WHITE, HEX.MOON, HEX.R_VIOLET);
+    solid(c, outline([[24, 33], [40, 33], [38, 41], [40, 45], [24, 45], [26, 41]]), 24, 33, 40, 45, HEX.WHITE, HEX.FROST_H, HEX.MOON);
+    circle(c, 32, 42.5, 2.2, HEX.EMBER_L, OUT, 1.4);
+    // glaive
+    c.save(); c.translate(52, 43); c.rotate(STEP * 0.3);
+    glowDot(c, 0, 0, 14, rgba(HEX.MOON, 0.6));
+    solid(c, (k) => { k.arc(0, 0, 12, -1.9, 1.9); k.quadraticCurveTo(6, 0, Math.cos(-1.9) * 12, Math.sin(-1.9) * 12); k.closePath(); }, -4, -12, 12, 12, HEX.WHITE, HEX.FROST_H, HEX.MOON);
+    c.restore();
+    sleeve(c, 39, 36, 47, 42, HEX.WHITE, HEX.MOON, HEX.R_VIOLET);
+    sleeve(c, 25, 36, 18, 31 + STEP, HEX.WHITE, HEX.MOON, HEX.R_VIOLET);
+    face(c, 32, 21, 13);
+    solid(c, (k) => { k.moveTo(17, 26); k.bezierCurveTo(12, 0, 52, 0, 47, 26); k.quadraticCurveTo(45, 16, 38, 13); k.quadraticCurveTo(30, 21, 21, 19); k.quadraticCurveTo(18, 21, 17, 26); k.closePath(); }, 15, 4, 49, 26, L, M, D);
+    bigEye(c, 37, 23.5, M, 3.6, 4.5);
+    c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.arc(26.5, 25, 3.4, Math.PI + 0.2, TAU - 0.2); c.stroke();
+    blush(c, 22.5, 29); blush(c, 41.5, 29);
+    c.beginPath(); c.moveTo(29, 28.5); c.quadraticCurveTo(32.5, 30, 36, 28); c.quadraticCurveTo(34, 33, 31.5, 32); c.closePath(); c.fillStyle = HEX.CRIMSON; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
+    // circlet
+    glowDot(c, 31, 8, 9, rgba(HEX.EMBER_L, 0.7));
+    solid(c, (k) => { k.arc(31, 7, 6.5, 0.1, Math.PI - 0.1); k.quadraticCurveTo(31, 11.5, 31 + Math.cos(0.1) * 6.5, 7 + Math.sin(0.1) * 6.5); k.closePath(); }, 24, 5, 38, 14, HEX.WHITE, HEX.EMBER_L, HEX.EMBER, 1.6);
+  }, 0.96);
+  // Sable — Gloam Hunter: pointed hood, fur collar, sharp amber eyes, crossbow levelled across the body, quiver
+  makeChar('hunter', (c) => {
+    const [L, M, D] = [HEX.MOSS_L, HEX.MOSS_L, HEX.MOSS];
+    foot(c, 32, 59, 16, 5);
+    // quiver
+    c.save(); c.translate(47, 30); c.rotate(0.45);
+    for (const x of [-3, 0.5, 4]) poly(c, [[x - 2, -4], [x - 2.4, -12], [x, -15], [x + 2.4, -12], [x + 2, -4]], x === 0.5 ? HEX.R_LIGHT : HEX.EMBER, OUT, 1.4);
+    solid(c, (k) => k.roundRect(-5, -6, 11, 22, 3), -5, -6, 6, 16, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D);
+    c.restore();
+    stream(c, 25, 34, 23, 7, HEX.EMBER_L, HEX.EMBER, HEX.EMBER_D);
+    solid(c, (k) => { k.moveTo(23, 32); k.quadraticCurveTo(16, 44, 15 - STEP, 55); k.lineTo(24, 51); k.lineTo(40, 51); k.lineTo(49 - STEP, 55); k.quadraticCurveTo(48, 44, 41, 32); k.closePath(); }, 15, 32, 49, 55, M, D, HEX.MOSS_D);
+    stride(c, 32, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D);
+    solid(c, outline([[23, 50], [24, 33], [40, 33], [41, 50], [32, 53]]), 23, 33, 41, 53, HEX.EMBER_H, HEX.SAND, HEX.WOOD_L);
+    c.fillStyle = HEX.WOOD_D; c.fillRect(24, 45, 16, 3.4); circle(c, 32, 46.6, 2.2, HEX.EMBER_L, OUT, 1.4);
+    // hood
+    solid(c, (k) => { k.moveTo(15, 31); k.bezierCurveTo(12, 14, 22, 6, 30, 0); k.quadraticCurveTo(38, -3, 41, 4); k.bezierCurveTo(50, 12, 51, 20, 49, 31); k.quadraticCurveTo(32, 37, 15, 31); k.closePath(); }, 14, -1, 50, 34, L, M, D);
+    const opening = () => { c.beginPath(); c.moveTo(20.5, 29); c.bezierCurveTo(19, 14, 28, 12, 32, 9); c.bezierCurveTo(36, 12, 45, 14, 43.5, 29); c.quadraticCurveTo(32, 34, 20.5, 29); c.closePath(); };
+    c.save(); opening();
+    c.fillStyle = lin(c, 24, 14, 42, 34, [[0, HEX.EMBER_H], [0.4, HEX.SKIN], [1, HEX.SKIN_D]]); c.fill(); c.clip();
+    c.fillStyle = HEX.MOSS_D; c.beginPath(); c.moveTo(18, 6); c.lineTo(46, 6); c.lineTo(46, 17); c.lineTo(32, 20); c.lineTo(18, 17); c.fill(); c.restore();
+    opening(); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
+    bigEye(c, 27, 23, HEX.EMBER, 3.6, 3.8); bigEye(c, 37, 23, HEX.EMBER, 3.6, 3.8);
+    c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(22.5, 18.5); c.lineTo(30, 21); c.moveTo(41.5, 18.5); c.lineTo(34, 21); c.stroke();
+    c.lineWidth = 1.6; c.beginPath(); c.moveTo(30, 30); c.quadraticCurveTo(33, 30.6, 36, 29); c.stroke();
+    // fur collar
+    for (const [x, y] of [[19, 33], [45, 33], [24, 35.5], [40, 35.5], [32, 36.5]]) solid(c, (k) => k.arc(x, y, 4.4, 0, TAU), x - 4, y - 4, x + 4, y + 4, HEX.WHITE, HEX.BONE, HEX.SAND, 1.6);
+    // crossbow
+    c.save(); c.translate(31, 45); c.rotate(-0.18 + STEP * 0.06);
+    c.strokeStyle = HEX.WHITE; c.lineWidth = 1.4; c.beginPath(); c.moveTo(15, -11); c.lineTo(8, 0); c.lineTo(15, 11); c.stroke();
+    solid(c, (k) => k.roundRect(-15, -3, 32, 6, 2), -15, -3, 17, 3, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D);
+    solid(c, (k) => { k.moveTo(14, -14); k.quadraticCurveTo(24, 0, 14, 14); k.lineTo(12, 11); k.quadraticCurveTo(17, 0, 12, -11); k.closePath(); }, 12, -14, 21, 14, HEX.WHITE, HEX.SLATE_H, HEX.SLATE_L);
+    poly(c, [[17, -2.6], [27, 0], [17, 2.6]], HEX.EMBER_L, OUT, 1.4);
+    circle(c, -8, 1, 3.2, HEX.SKIN, OUT, 1.6); circle(c, 4, 2.4, 3.2, HEX.SKIN, OUT, 1.6);
+    c.restore();
+  }, 0.94);
+  // Orin — Hearthkeeper: broad, fur-collared, kindly bearded face, pole lantern and an iron-and-ember shield
+  makeChar('hearthkeeper', (c) => {
+    foot(c, 32, 59, 21, 5);
+    stride(c, 32, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D, 8);
+    // stocky coat
+    solid(c, (k) => { k.moveTo(20, 31); k.lineTo(44, 31); k.quadraticCurveTo(54, 40, 51, 54); k.lineTo(13, 54); k.quadraticCurveTo(10, 40, 20, 31); k.closePath(); }, 11, 31, 53, 54, HEX.EMBER_L, HEX.R_BRONZE, HEX.R_GOLD_D);
+    poly(c, [[27, 34], [37, 34], [39, 55], [25, 55]], HEX.EMBER_H, OUT, 1.4);
+    c.fillStyle = HEX.WOOD_D; c.fillRect(13.5, 46, 37, 4); c.fillStyle = HEX.EMBER_L; c.fillRect(29, 45, 6, 6); c.strokeStyle = OUT; c.lineWidth = 1.4; c.strokeRect(29, 45, 6, 6);
+    // pole and great lantern
+    c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(7.6, 58); c.lineTo(7.6, 20); c.moveTo(11.4, 58); c.lineTo(11.4, 20); c.stroke();
+    c.fillStyle = HEX.WOOD_L; c.fillRect(8, 20, 3, 38);
+    glowDot(c, 10, 12, 19, rgba(HEX.EMBER, 0.95));
+    solid(c, (k) => k.roundRect(3, 4, 14, 17, 3), 3, 4, 17, 21, HEX.WHITE, HEX.EMBER_L, HEX.EMBER_D);
+    poly(c, [[10, 6], [13.6, 13], [10, 18], [6.4, 13]], HEX.WHITE);
+    solid(c, outline([[1.5, 6], [6, 0.5], [14, 0.5], [18.5, 6]]), 1, 0, 19, 6, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D);
+    sleeve(c, 18, 38, 13, 38 + STEP * 0.5, HEX.EMBER_L, HEX.R_BRONZE, HEX.R_GOLD_D);
+    // fur collar
+    for (const [x, y] of [[18, 34], [46, 34], [23, 36], [41, 36]]) solid(c, (k) => k.arc(x, y, 5, 0, TAU), x - 5, y - 5, x + 5, y + 5, HEX.WHITE, HEX.BONE, HEX.SAND);
+    face(c, 32, 19, 14);
+    // beard
+    solid(c, (k) => { k.moveTo(18, 18); k.quadraticCurveTo(13, 36, 22, 41); k.lineTo(26, 40); k.lineTo(32, 48); k.lineTo(38, 40); k.lineTo(42, 41); k.quadraticCurveTo(51, 36, 46, 18); k.quadraticCurveTo(43, 27, 37, 26); k.quadraticCurveTo(32, 23, 27, 26); k.quadraticCurveTo(21, 27, 18, 18); k.closePath(); }, 15, 18, 49, 48, HEX.WHITE, HEX.BONE, HEX.SAND);
+    c.strokeStyle = HEX.SAND; c.lineWidth = 1.6; c.beginPath(); c.moveTo(25, 32); c.quadraticCurveTo(24, 36, 26, 38); c.moveTo(32, 34); c.lineTo(32, 43); c.moveTo(39, 32); c.quadraticCurveTo(40, 36, 38, 38); c.stroke();
+    smile(c, 32, 27.6, 3.2);
+    // swept hair, heavy brows
+    solid(c, (k) => { k.moveTo(17, 19); k.bezierCurveTo(11, -1, 53, -1, 47, 19); k.quadraticCurveTo(44, 11, 36, 10); k.quadraticCurveTo(25, 13, 17, 19); k.closePath(); }, 15, 3, 49, 19, HEX.WHITE, HEX.BONE, HEX.SAND);
+    c.strokeStyle = HEX.WOOD; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(22.5, 15); c.quadraticCurveTo(26, 12.5, 29.5, 15); c.moveTo(41.5, 15); c.quadraticCurveTo(38, 12.5, 34.5, 15); c.stroke();
+    bigEye(c, 26.5, 19.5, HEX.R_GOLD_D, 3, 3.7); bigEye(c, 37.5, 19.5, HEX.R_GOLD_D, 3, 3.7);
+    ellipse(c, 32, 24, 3.4, 2.6, HEX.SKIN_D, OUT, 1.4);
+    // shield
+    c.save(); c.translate(50, 43 + STEP);
+    glowDot(c, 0, 0, 17, rgba(HEX.EMBER, 0.6));
+    solid(c, (k) => k.arc(0, 0, 12, 0, TAU), -12, -12, 12, 12, HEX.WHITE, HEX.SLATE_H, HEX.SLATE);
+    circle(c, 0, 0, 7.6, HEX.SLATE_D, OUT, 1.4);
+    glowDot(c, 0, 0, 8, HEX.EMBER); poly(c, [[0, -5.5], [3.4, 0.5], [0, 4.6], [-3.4, 0.5]], HEX.EMBER_H);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.5; circle(c, Math.cos(a) * 9.6, Math.sin(a) * 9.6, 1, HEX.WHITE); }
+    c.restore();
+  }, 0.94);
+}
+
+// ---------- enemies ----------
 function drawEnemies() {
   // Gloomling — horned scrap of the dark: glaring eyes, a toothed maw that gapes as it leaps, grabbing hands
   for (const f of [0, 1, 2, 3]) make('gloomling' + f, 40, 40, (c) => {
@@ -979,15 +1006,23 @@ function drawEnemies() {
   };
   make('splitter0', 48, 48, (c) => bloater(c, 0));
   make('splitter1', 48, 48, (c) => bloater(c, 5));
+  // Broodling — the Matron's young: all legs and fangs
   for (const f of [0, 1]) make('broodling' + f, 28, 28, (c) => {
     foot(c, 14, 25, 8, 2.5);
-    c.strokeStyle = OUT; c.lineWidth = 1.5; c.lineCap = 'round';
-    [[-11, 4], [-8, 10], [8, 10], [11, 4]].forEach(([dx, dy], i) => {
-      const k = (i + f) % 2 ? 2 : -2;
-      c.beginPath(); c.moveTo(14, 16); c.lineTo(14 + dx, 14 + dy + k); c.stroke();
-    });
-    circle(c, 14, 14, 8.5, lin(c, 6, 8, 22, 22, [[0, HEX.BOG_L], [1, HEX.BOG_D]]), OUT, 1.5);
-    eye(c, 11, 13, 1.5, HEX.HEYE); eye(c, 17, 13, 1.5, HEX.HEYE);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [col, lw] of [[OUT, 4], [HEX.BOG_L, 1.4]]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.beginPath();
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+        const k = (i + f + (s > 0 ? 1 : 0)) % 2 ? 1.6 : -1.6;
+        c.moveTo(14 + s * 5, 13 + i * 3); c.lineTo(14 + s * 10.5, 7 + i * 5 + k); c.lineTo(14 + s * 11.5, 14 + i * 5 + k * 0.5);
+      }
+      c.stroke();
+    }
+    solid(c, (k) => k.arc(14, 13.5, 8, 0, TAU), 6, 5.5, 22, 21.5, HEX.WHITE, HEX.BOG_L, HEX.BOG, 1.5);
+    for (const s of [-1, 1]) {
+      poly(c, [[14 + s * 4.5, 17], [14 + s * 1.2, 17.5], [14 + s * 2.4, 22 + f]], HEX.BONE, OUT, 1.2);
+      poly(c, [[14 + s * 6, 10.5], [14 + s * 0.8, 13.5], [14 + s * 2, 15.6], [14 + s * 5.4, 14.6]], HEX.HEYE, OUT, 1.2);
+    }
   });
   // Ram Beetle (charger) — forked ram, armour plates, legs that scurry
   for (const f of [0, 1]) make('beetle' + f, 52, 48, (c) => {
@@ -1011,88 +1046,128 @@ function drawEnemies() {
   // Spitter — bloated toad that lobs venom orbs
   for (const f of [0, 1]) make('spitter' + f, 46, 44, (c) => {
     foot(c, 23, 40, 17, 4);
-    c.fillStyle = HEX.SPIRIT_D; c.strokeStyle = OUT; c.lineWidth = 1.5;
-    c.beginPath(); c.ellipse(9, 36, 6, 3.2, -0.5, 0, TAU); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(37, 36, 6, 3.2, 0.5, 0, TAU); c.fill(); c.stroke();
-    ellipse(c, 23, 25, 15, 11, lin(c, 0, 12, 0, 36, [[0, HEX.SPIRIT], [1, HEX.SPIRIT_D]]), OUT, 2.5);
-    ellipse(c, 23, 28, 8, 4, HEX.SPIRIT_L);
-    ellipse(c, 14, 19.5, 3.4, 1.8, HEX.WHITE);
-    if (f) ellipse(c, 23, 31, 7, 4, HEX.ROSE_D, OUT, 1.4);
-    else { c.strokeStyle = OUT; c.lineWidth = 1.5; c.beginPath(); c.moveTo(16, 30); c.lineTo(30, 30); c.stroke(); }
-    circle(c, 11, 13, 4.5, HEX.SPIRIT, OUT, 1.5); circle(c, 35, 13, 4.5, HEX.SPIRIT, OUT, 1.5);
-    eye(c, 11, 13, 2, HEX.HFIRE); eye(c, 35, 13, 2, HEX.HFIRE);
+    const y = f ? -1 : 1, [L, M, D] = [HEX.SPIRIT_L, HEX.SPIRIT, HEX.SPIRIT_D];
+    for (const s of [-1, 1]) {
+      // folded hind leg, splayed front foot
+      solid(c, (k) => k.ellipse(23 + s * 15, 31, 6, 7.5, s * 0.4, 0, TAU), 23 + s * 15 - 7, 23, 23 + s * 15 + 7, 39, M, M, D);
+      solid(c, outline([[23 + s * 9, 33], [23 + s * 20, 40], [23 + s * 15, 39], [23 + s * 13, 42], [23 + s * 10, 39], [23 + s * 6, 41]]), 23 + s * 13 - 7, 33, 23 + s * 13 + 7, 42, L, M, D, 1.5);
+    }
+    solid(c, (k) => { k.moveTo(8, 27 + y); k.bezierCurveTo(8, 18 + y, 14, 16 + y, 23, 16 + y); k.bezierCurveTo(32, 16 + y, 38, 18 + y, 38, 27 + y); k.bezierCurveTo(38, 36, 32, 39, 23, 39); k.bezierCurveTo(14, 39, 8, 36, 8, 27 + y); k.closePath(); }, 6, 12, 40, 39, L, M, D);
+    for (const [x, dy, r] of [[19, 20, 1.6], [27, 19.6, 1.8], [23, 21.5, 1.2]]) circle(c, x, dy + y, r, HEX.HGLARE);
+    // throat sac swells before it spits
+    if (f) {
+      solid(c, (k) => k.ellipse(23, 32, 11, 7.5, 0, 0, TAU), 12, 25, 34, 39, HEX.WHITE, HEX.SPIRIT_L, HEX.SPIRIT, 1.6);
+      ellipse(c, 23, 26, 8.5, 4, HEX.ROSE_D, OUT, 1.6); circle(c, 23, 26, 2.8, HEX.HGLARE);
+    } else {
+      solid(c, (k) => k.ellipse(23, 33, 9, 4.6, 0, 0, TAU), 14, 28, 32, 38, HEX.WHITE, HEX.SPIRIT_L, HEX.SPIRIT, 1.4);
+      c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(9.5, 25); c.quadraticCurveTo(23, 31, 36.5, 25); c.stroke();
+      for (const s of [-1, 1]) poly(c, [[23 + s * 8.5, 26.5], [23 + s * 5, 27.5], [23 + s * 7, 31.5]], HEX.WHITE, OUT, 1.2);
+    }
+    for (const s of [-1, 1]) {
+      const x = 23 + s * 12.5;
+      solid(c, (k) => k.arc(x, 11 + y, 6.4, 0, TAU), x - 6, 5 + y, x + 6, 17 + y, L, M, D);
+      circle(c, x, 11.5 + y, 3.8, HEX.HGLARE, OUT, 1.4); c.fillStyle = HEX.INK; c.fillRect(x - 3, 10.8 + y, 6, 1.6);
+      poly(c, [[x - 6, 7.5 + y + (s < 0 ? -1.5 : 3)], [x + 6, 7.5 + y + (s < 0 ? 3 : -1.5)], [x + 5, 6 + y], [x, 4.4 + y], [x - 5, 6 + y]], D);
+    }
   });
   // Sentinel — floating spiked eye (late-game elite fodder)
   for (const f of [0, 1]) make('sentinel' + f, 64, 64, (c) => {
     foot(c, 32, 60, 14 * SHADOW.floatWidth, 4 * SHADOW.floatWidth, SHADOW.floatAlpha);
-    c.save(); c.translate(32, 28); c.rotate(f ? 0.2 : 0);
-    poly(c, star(0, 0, 27, 15, 8), HEX.SHROUD_D, OUT, 2.5);
+    c.save(); c.translate(32, 29);
+    // eight hooked horns, turning
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU + (f ? 0.3 : 0), len = i % 2 ? 23 : 28;
+      const p = (t, r) => [Math.cos(a + t) * r, Math.sin(a + t) * r];
+      const pts = [p(-0.3, 14), p(0.02, len * 0.72), p(0.2, len), p(0.32, 14)], xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      solid(c, outline(pts), Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), HEX.WHITE, HEX.SHROUD, HEX.SHROUD_D);
+    }
+    solid(c, (k) => k.arc(0, 0, 18, 0, TAU), -18, -18, 18, 18, HEX.RIM, HEX.SHROUD, HEX.SHROUD_D);
+    // the eye between two armoured lids
+    const o = f ? 7 : 11;
+    c.beginPath(); c.moveTo(-15.5, 1); c.quadraticCurveTo(0, -o * 1.9, 15.5, 1); c.quadraticCurveTo(0, o * 1.9, -15.5, 1); c.closePath();
+    c.fillStyle = radial(c, -4, -5, 18, [[0, HEX.WHITE], [1, HEX.GLOOM_L]]); c.fill();
+    c.save(); c.clip();
+    glowDot(c, 0, 0, 14, rgba(HEX.HEYE, 0.8));
+    circle(c, 0, 0, 8.4, radial(c, 0, 0, 9, [[0, HEX.HFIRE_H], [0.5, HEX.HEYE], [1, HEX.HEYE_D]]), OUT, 1.4);
+    ellipse(c, 0, 0, 2.6, 7, HEX.INK); circle(c, -3.4, -3.4, 2, HEX.WHITE);
     c.restore();
-    circle(c, 32, 28, 16, radial(c, 24, 20, 16, [[0, HEX.WHITE], [0.4, HEX.RIM], [1, HEX.GLOOM_L]]), OUT, 2.5);
-    circle(c, 32, 28, 8, HEX.HEYE); circle(c, 32, 28, 4, HEX.INK); circle(c, 29, 25, 2, HEX.WHITE);
+    c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
+    for (const [x, y] of [[-11, -10.5], [0, -14.5], [11, -10.5], [-9, 12], [9, 12]]) circle(c, x, y, 1.3, HEX.WHITE, OUT, 1.2);
+    c.restore();
   });
   // ---- Bosses ----
-  drawBosses(make, { HEX, rgba, OUT, TAU, lin, radial, circle, ellipse, poly, shadow, glowDot });
+  drawBosses(make, { HEX, rgba, OUT, TAU, lin, radial, circle, ellipse, poly, shadow, glowDot, solid, outline, glare });
 
   // Cinder Imp — squat ember-bodied imp with a flame tuft (Ashfields)
   for (const f of [0, 1]) make('imp' + f, 40, 42, (c) => {
     foot(c, 20, 38, 11, 3.5);
-    const hop = f ? -2 : 0;
-    c.save(); c.translate(0, hop);
-    // flame tuft
-    c.fillStyle = radial(c, 20, 10, 12, [[0, HEX.BOG_L], [0.4, HEX.HFIRE], [1, rgba(HEX.HFIRE, 0)]]);
-    c.beginPath(); c.moveTo(14, 16); c.quadraticCurveTo(13 + f * 2, 4, 20, 1); c.quadraticCurveTo(26 - f * 2, 6, 26, 16); c.fill();
+    c.save(); c.translate(0, f ? -1 : 0);
+    // hair of fire
+    glowDot(c, 20, 10, 14, rgba(HEX.HFIRE, 0.6));
+    const w = f ? 2 : -2;
+    solid(c, (k) => { k.moveTo(10, 18); k.quadraticCurveTo(8 + w, 10, 13 + w, 5); k.quadraticCurveTo(14, 9, 17, 9); k.quadraticCurveTo(16 - w, 4, 21 - w, 1.5); k.quadraticCurveTo(22, 6, 25, 8.5); k.quadraticCurveTo(27, 6, 28 + w, 5); k.quadraticCurveTo(32, 11, 30, 18); k.closePath(); }, 9, 1, 31, 18, HEX.HFIRE_H, HEX.HFIRE, HEX.HFIRE_B, 1.5);
+    poly(c, [[15, 17], [16, 11], [19, 13], [21 - w * 0.5, 7], [24, 13], [26, 12], [26, 17]], HEX.HFIRE_H);
+    // legs, arms thrown up in turn
+    for (const s of [-1, 1]) {
+      const up = (f ? s : -s) > 0;
+      poly(c, [[20 + s * 2, 32], [20 + s * 9, 32], [20 + s * 9, 37 - (up ? 2 : 0)], [20 + s * 11, 39 - (up ? 2 : 0)], [20 + s * 3, 39 - (up ? 2 : 0)]], HEX.HFIRE_B, OUT, 1.5);
+      const hx = 20 + s * 15.5, hy = up ? 17 : 31;
+      c.lineCap = 'round'; c.strokeStyle = OUT; c.lineWidth = 8; c.beginPath(); c.moveTo(20 + s * 9, 26); c.lineTo(hx, hy); c.stroke();
+      c.strokeStyle = HEX.HFIRE; c.lineWidth = 4; c.stroke();
+      for (const k of [-3, 0, 3]) poly(c, [[hx + k - 1.4, hy], [hx + k + 1.4, hy], [hx + k * 1.3, hy + (up ? -5 : 5)]], HEX.BONE, OUT, 1.2);
+    }
     // horns
-    poly(c, [[12, 15], [8, 6], [15, 12]], HEX.WOOD_D, OUT, 1.5);
-    poly(c, [[28, 15], [32, 6], [25, 12]], HEX.WOOD_D, OUT, 1.5);
-    // body
-    c.beginPath(); c.ellipse(20, 25, 11, 11, 0, 0, TAU);
-    c.fillStyle = radial(c, 17, 21, 14, [[0, HEX.HFIRE], [0.6, HEX.HFIRE_B], [1, HEX.HFIRE_D]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    // ember cracks
-    c.strokeStyle = HEX.SAND; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(14, 30); c.lineTo(17, 27); c.lineTo(15, 24); c.moveTo(26, 29); c.lineTo(23, 27); c.stroke();
-    // stubby arms
-    ellipse(c, 8, 27 + (f ? -2 : 1), 3, 4, HEX.HFIRE_B, OUT, 1.5);
-    ellipse(c, 32, 27 + (f ? 1 : -2), 3, 4, HEX.HFIRE_B, OUT, 1.5);
-    eye(c, 16, 23, 1.8, HEX.HGLARE); eye(c, 24, 23, 1.8, HEX.HGLARE);
-    c.strokeStyle = OUT; c.lineWidth = 1.5; c.beginPath(); c.arc(20, 28, 3.5, 0.3, Math.PI - 0.3); c.stroke();
+    for (const s of [-1, 1]) solid(c, (k) => { k.moveTo(20 + s * 6, 16); k.quadraticCurveTo(20 + s * 15, 14, 20 + s * 13, 6); k.quadraticCurveTo(20 + s * 19, 15, 20 + s * 10, 21); k.closePath(); }, 20 + s * 11 - 5, 6, 20 + s * 11 + 5, 21, HEX.WHITE, HEX.BONE, HEX.SAND, 1.5);
+    solid(c, (k) => { k.moveTo(9, 23); k.bezierCurveTo(9, 12, 31, 12, 31, 23); k.bezierCurveTo(31, 33, 27, 36, 20, 36); k.bezierCurveTo(13, 36, 9, 33, 9, 23); k.closePath(); }, 9, 14, 31, 36, HEX.HFIRE_H, HEX.HFIRE, HEX.HFIRE_B);
+    glare(c, 15.5, 22, 3.6, -1, HEX.HGLARE); glare(c, 24.5, 22, 3.6, 1, HEX.HGLARE);
+    // a grin with a furnace behind it
+    c.beginPath(); c.moveTo(12, 26.5); c.quadraticCurveTo(20, 30, 28, 26.5); c.quadraticCurveTo(26, 34, 20, 34); c.quadraticCurveTo(14, 34, 12, 26.5); c.closePath();
+    c.fillStyle = HEX.HFIRE_D; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
+    for (const x of [15, 18.4, 21.8, 25]) poly(c, [[x - 1.6, 28], [x + 1.6, 28], [x, 31.6]], HEX.WHITE);
     c.restore();
   });
   // Frost Wisp — drifting pale flame of ice with orbiting crystal shards (Rimewood)
   for (const f of [0, 1]) make('frostwisp' + f, 44, 48, (c) => {
     foot(c, 22, 44, 9 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
-    glowDot(c, 22, 22, 20, rgba(HEX.FROST, 0.45));
-    c.save(); c.translate(22, 24);
-    c.beginPath(); c.moveTo(0, -20 + f * 2);
-    c.bezierCurveTo(10, -10, 12, 4, 6, 11); c.quadraticCurveTo(0, 15, -6, 11);
-    c.bezierCurveTo(-12, 4, -10, -10, 0, -20 + f * 2);
-    c.fillStyle = lin(c, 0, -20, 0, 14, [[0, rgba(HEX.FROST_H, 0.95)], [0.5, rgba(HEX.FROST, 0.9)], [1, rgba(HEX.FROST_D, 0.85)]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = HEX.INK; c.stroke();
-    ellipse(c, 0, 2, 6, 7, rgba(HEX.SLATE_D, 0.85));
-    eye(c, -2.5, 1, 1.5, HEX.FROST_H); eye(c, 2.5, 1, 1.5, HEX.FROST_H);
+    glowDot(c, 22, 20, 21, rgba(HEX.FROST, 0.5));
+    // shards in orbit, behind the flame
     for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU + f * 0.5;
-      const x = Math.cos(a) * 15, y = Math.sin(a) * 9 + 4;
-      poly(c, [[x, y - 4], [x + 2.5, y], [x, y + 4], [x - 2.5, y]], HEX.FROST_H, HEX.FROST_D, 1.2);
+      const a = (i / 3) * TAU + f * 0.7 + 0.5, x = 22 + Math.cos(a) * 17, y = 25 + Math.sin(a) * 11;
+      solid(c, outline([[x, y - 6], [x + 3.4, y], [x, y + 6], [x - 3.4, y]]), x - 3, y - 6, x + 3, y + 6, HEX.WHITE, HEX.FROST_L, HEX.FROST_D, 1.5);
     }
-    c.restore();
+    const w = f ? 3 : -3;
+    // cold flame, tail curling away under it
+    solid(c, (k) => {
+      k.moveTo(22 + w * 0.5, 2); k.bezierCurveTo(24, 8, 37, 12, 35, 24); k.bezierCurveTo(34, 33, 26, 32, 27 + w, 43); k.bezierCurveTo(19 + w, 40, 20, 36, 18, 34);
+      k.bezierCurveTo(9, 32, 7, 24, 10, 17); k.quadraticCurveTo(12, 19, 14, 18); k.bezierCurveTo(13, 11, 21, 9, 22 + w * 0.5, 2); k.closePath();
+    }, 8, 2, 36, 43, HEX.WHITE, HEX.FROST_L, HEX.FROST);
+    // skull of ice
+    solid(c, (k) => { k.moveTo(14, 21); k.quadraticCurveTo(15, 13, 22, 13); k.quadraticCurveTo(30, 13, 31, 21); k.lineTo(28, 28); k.lineTo(25, 33); k.lineTo(20, 33); k.lineTo(17, 28); k.closePath(); }, 14, 13, 31, 33, HEX.WHITE, HEX.FROST_H, HEX.FROST, 1.6);
+    for (const s of [-1, 1]) { poly(c, [[22.5 + s * 7, 18.5], [22.5 + s * 1.6, 21.5], [22.5 + s * 2.6, 25], [22.5 + s * 6.4, 24]], HEX.INK); circle(c, 22.5 + s * 4.2, 22.4, 1.5, HEX.HEYE); }
+    c.strokeStyle = OUT; c.lineWidth = 1.2; c.beginPath(); c.moveTo(20, 30); c.lineTo(20, 33); c.moveTo(22.5, 30); c.lineTo(22.5, 33); c.moveTo(25, 30); c.lineTo(25, 33); c.stroke();
   });
   // Mire Lurker — bog creature: mossy hump with lantern-eyes (Drowned Marsh). Frame 0 surfaced, frame 1 mid-sink
   for (const f of [0, 1]) make('lurker' + f, 48, 40, (c) => {
-    c.fillStyle = rgba(HEX.MOSS_D, 0.5); c.beginPath(); c.ellipse(24, 33, 20, 5, 0, 0, TAU); c.fill();
-    c.strokeStyle = rgba(HEX.SPIRIT_L, 0.45); c.lineWidth = 1.5; c.beginPath(); c.ellipse(24, 33, 21, 6, 0, 0, TAU); c.stroke();
-    const top = f ? 20 : 8;
-    c.beginPath(); c.moveTo(6, 33); c.bezierCurveTo(6, top, 42, top, 42, 33); c.closePath();
-    c.fillStyle = lin(c, 0, top, 0, 33, [[0, HEX.BOG], [1, HEX.BOG_D]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    for (const [x, y] of [[15, top + 8], [30, top + 6], [23, top + 3]]) circle(c, x, y, 2.4, HEX.BOG_L);
-    c.strokeStyle = HEX.MOSS; c.lineWidth = 2.5; c.beginPath(); c.moveTo(12, top + 10); c.quadraticCurveTo(10, top + 16, 13, 30); c.stroke();
+    c.fillStyle = rgba(HEX.MOSS_D, 0.5); c.beginPath(); c.ellipse(24, 33, 21, 5.5, 0, 0, TAU); c.fill();
+    c.strokeStyle = rgba(HEX.SPIRIT_L, 0.45); c.lineWidth = 1.5; c.beginPath(); c.ellipse(24, 33, 22, 6, 0, 0, TAU); c.stroke();
+    const [L, M, D] = [HEX.BOG_L, HEX.BOG, HEX.BOG_D], top = f ? 19 : 7;
+    c.save(); c.beginPath(); c.rect(0, 0, 48, 34); c.clip();
+    // spines down the back
+    for (const [x, dy] of [[15, 5], [24, 0], [33, 5]]) poly(c, [[x - 4, top + dy + 8], [x, top + dy - 5], [x + 4, top + dy + 8]], HEX.MOSS, OUT, 1.6);
+    // webbed ears
+    for (const s of [-1, 1]) solid(c, outline([[24 + s * 12, top + 6], [24 + s * 22, top + 3], [24 + s * 20, top + 8], [24 + s * 22.5, top + 12], [24 + s * 13, top + 15]]), 24 + s * 17 - 6, top + 3, 24 + s * 17 + 6, top + 15, L, M, D, 1.6);
+    solid(c, (k) => { k.moveTo(9, 38); k.bezierCurveTo(8, top + 4, 15, top, 24, top); k.bezierCurveTo(33, top, 40, top + 4, 39, 38); k.closePath(); }, 9, top, 39, 38, L, M, D);
+    // weed draped over it
+    c.strokeStyle = HEX.MOSS; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(33, top + 4); c.quadraticCurveTo(37, top + 9, 36, top + 13); c.stroke();
+    for (const s of [-1, 1]) glare(c, 24 + s * 7, top + (f ? 9 : 8), f ? 3.6 : 4.4, s, HEX.HGLARE);
+    // jaws break the surface, then close as it goes under
     if (!f) {
-      c.strokeStyle = OUT; c.lineWidth = 2.5;
-      c.beginPath(); c.moveTo(18, top + 8); c.lineTo(16, top - 2); c.moveTo(30, top + 8); c.lineTo(32, top - 2); c.stroke();
-      eye(c, 16, top - 2, 2.2, HEX.HGLARE); eye(c, 32, top - 2, 2.2, HEX.HGLARE);
-    } else { eye(c, 19, top + 9, 1.6, HEX.HGLARE); eye(c, 29, top + 9, 1.6, HEX.HGLARE); }
+      c.beginPath(); c.moveTo(12, 22); c.quadraticCurveTo(24, 17, 36, 22); c.lineTo(35, 36); c.lineTo(13, 36); c.closePath(); c.fillStyle = HEX.ROSE_D; c.fill(); c.strokeStyle = OUT; c.lineWidth = 2.5; c.stroke();
+      for (const [x, h] of [[14.6, 6], [19.3, 8], [24, 5], [28.7, 8], [33.4, 6]]) poly(c, [[x - 2.4, 20.6], [x + 2.4, 20.6], [x, 20.6 + h]], HEX.WHITE, OUT, 1.2);
+      for (const x of [14.5, 24, 33.5]) poly(c, [[x - 2.6, 35], [x + 2.6, 35], [x, 28.5]], HEX.WHITE, OUT, 1.2);
+    }
+    c.restore();
+    c.strokeStyle = HEX.SPIRIT_L; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(6, 34); c.quadraticCurveTo(14, 37, 22, 35.5); c.moveTo(28, 36); c.quadraticCurveTo(36, 36.5, 42, 34); c.stroke();
   });
   // Gloom Totem — frame 1 opens the casing and rings the crystal
   for (const f of [0, 1]) make('totem' + f, 40, 60, (c) => {
@@ -1114,74 +1189,70 @@ function drawEnemies() {
       c.strokeStyle = rgba(HEX.VOID, 0.5); c.lineWidth = 2.5;
       c.beginPath(); c.moveTo(20, 6); c.lineTo(32, 22); c.lineTo(26, 48); c.lineTo(14, 48); c.lineTo(8, 22); c.closePath(); c.stroke();
     }
-    circle(c, 15, 16, 1.5, HEX.HGLARE);
+    // carved face over the crystal, two broken horns
+    for (const k of [-1, 1]) {
+      solid(c, outline([[20 + k * 7, 13], [20 + k * (15 + open), 2 + open], [20 + k * (13 + open), 19]]), 20 + k * 11 - 5, 2, 20 + k * 11 + 5, 19, HEX.WHITE, HEX.SHROUD, HEX.SHROUD_D, 1.6);
+      glare(c, 20 + k * 5, 24, 3.6, k, HEX.HGLARE);
+    }
+    c.beginPath(); c.roundRect(13, 34, 14, 7 + open, 2); c.fillStyle = HEX.INK; c.fill();
+    for (const x of [15.4, 20, 24.6]) poly(c, [[x - 2, 34], [x + 2, 34], [x, 38.5]], HEX.WHITE);
+    c.strokeStyle = OUT; c.lineWidth = 1.4; c.beginPath(); c.moveTo(12, 46); c.lineTo(28, 46); c.stroke();
   });
   // Glass Scarab — fast glassy desert beetle: iridescent turquoise/gold shell, wings and legs flicker
   for (const f of [0, 1]) make('scarab' + f, 40, 40, (c) => {
     foot(c, 20, 35, 11, 3);
-    c.save(); c.translate(20, 21);
-    // legs
-    c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round';
-    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
-      const k = (i + f) % 2 ? 3 : -2;
-      c.beginPath(); c.moveTo(s * 7, -2 + i * 6); c.lineTo(s * 14, -4 + i * 7 + k); c.lineTo(s * 16, 1 + i * 7 + k); c.stroke();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [col, lw] of [[OUT, 4], [HEX.BONE, 1.6]]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.beginPath();
+      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
+        const k = (i + f + (s > 0 ? 1 : 0)) % 2 ? 2.5 : -2;
+        c.moveTo(20 + s * 7, 19 + i * 5); c.lineTo(20 + s * 15, 15 + i * 7 + k); c.lineTo(20 + s * 17.5, 21 + i * 7 + k);
+      }
+      c.stroke();
     }
-    c.strokeStyle = HEX.SAND; c.lineWidth = 1.2;
-    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
-      const k = (i + f) % 2 ? 3 : -2;
-      c.beginPath(); c.moveTo(s * 7, -2 + i * 6); c.lineTo(s * 14, -4 + i * 7 + k); c.lineTo(s * 16, 1 + i * 7 + k); c.stroke();
-    }
-    // flickering gauzy wings
-    c.fillStyle = rgba(HEX.SPIRIT_L, 0.55); c.strokeStyle = rgba(HEX.SPIRIT_D, 0.8); c.lineWidth = 1.2;
+    // glass wings, blurred open and shut
     for (const s of [-1, 1]) {
-      c.save(); c.scale(s, 1);
-      c.beginPath(); c.ellipse(f ? 11 : 9, f ? -2 : 3, f ? 8.5 : 6, f ? 5.5 : 8, f ? -0.5 : 0.3, 0, TAU); c.fill(); c.stroke();
+      c.save(); c.translate(20 + s * 4, 17); c.rotate(s * (f ? -0.75 : -0.35));
+      ellipse(c, 0, 8.5, 5, 11, rgba(HEX.SPIRIT_L, 0.75), OUT, 1.4);
+      c.strokeStyle = HEX.WHITE; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 15); c.stroke();
       c.restore();
     }
-    // shell
-    c.beginPath(); c.ellipse(0, 3, 10.5, 13, 0, 0, TAU);
-    c.fillStyle = lin(c, -10, -8, 10, 16, [[0, HEX.SPIRIT_L], [0.45, HEX.FROST], [0.75, HEX.HGLARE], [1, HEX.GLOOM]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.strokeStyle = rgba(HEX.MOSS_D, 0.8); c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -8); c.lineTo(0, 15); c.stroke();
-    ellipse(c, -4.5, -1, 2.8, 6, rgba(HEX.WHITE, 0.45));
-    c.strokeStyle = HEX.BOG_L; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 3, 8.5, 0.4, 2.7); c.stroke();
-    // head + horn
-    ellipse(c, 0, -11, 6, 4.5, HEX.FROST_D, OUT, 2.5);
-    poly(c, [[-2, -14], [0, -21], [2, -14]], HEX.BOG_L, OUT, 1.4);
-    eye(c, -3, -11, 1.4, HEX.HGLARE); eye(c, 3, -11, 1.4, HEX.HGLARE);
-    c.restore();
+    // two shell halves
+    for (const s of [-1, 1]) {
+      c.save(); c.translate(20, 14); c.rotate(s * (f ? -0.12 : 0.06));
+      solid(c, (k) => { k.moveTo(0, 0); k.bezierCurveTo(s * 15, -1, s * 14, 18, 0, 22); k.closePath(); }, Math.min(0, s * 11), 0, Math.max(0, s * 11), 21, HEX.WHITE, s < 0 ? HEX.SPIRIT_L : HEX.FROST, s < 0 ? HEX.FROST : HEX.GLOOM);
+      c.restore();
+    }
+    solid(c, (k) => { k.moveTo(10, 16); k.quadraticCurveTo(10, 7, 20, 7); k.quadraticCurveTo(30, 7, 30, 16); k.quadraticCurveTo(20, 20, 10, 16); k.closePath(); }, 10, 7, 30, 18, HEX.WHITE, HEX.FROST, HEX.FROST_D);
+    for (const s of [-1, 1]) {
+      solid(c, (k) => { k.moveTo(20 + s * 3, 9); k.quadraticCurveTo(20 + s * 11, 8, 20 + s * 5, 1); k.quadraticCurveTo(20 + s * 7, 6, 20 + s * 1, 7); k.closePath(); }, 20 + s * 5 - 4, 1, 20 + s * 5 + 4, 9, HEX.WHITE, HEX.BONE, HEX.SAND, 1.4);
+      glare(c, 20 + s * 4.6, 13, 2.8, s, HEX.HGLARE);
+    }
   });
   // Candle Acolyte — hooded cultist wraith of a ruined cathedral, pale tattered robes, guttering candle
   for (const f of [0, 1]) make('acolyte' + f, 46, 50, (c) => {
     foot(c, 23, 46, 13, 3.5);
-    const w = f ? 2.5 : -2.5;
-    c.save(); c.translate(23, 0);
-    // robe
-    c.beginPath(); c.moveTo(-12, 22); c.quadraticCurveTo(-14, 6, 0, 4); c.quadraticCurveTo(14, 6, 12, 22);
-    c.lineTo(14, 40); c.lineTo(9, 37 + w * 0.5); c.lineTo(6, 46); c.lineTo(1, 38 + w); c.lineTo(-3, 47); c.lineTo(-7, 38 - w); c.lineTo(-11, 44); c.lineTo(-14, 38);
-    c.closePath();
-    c.fillStyle = lin(c, 0, 4, 0, 47, [[0, HEX.BONE], [0.6, HEX.HULK_L], [1, rgba(HEX.HULK, 0.55)]]); c.fill();
-    c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.strokeStyle = rgba(HEX.SLATE, 0.55); c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(-4, 24); c.lineTo(-5, 36); c.moveTo(4, 24); c.lineTo(5 + w * 0.3, 35); c.stroke();
-    // rope belt
-    c.strokeStyle = HEX.WOOD; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-11, 27); c.quadraticCurveTo(0, 30, 11, 27); c.stroke();
-    // hood and hollow face
-    c.beginPath(); c.moveTo(-10, 18); c.bezierCurveTo(-12, 0, 12, 0, 10, 18); c.quadraticCurveTo(0, 22, -10, 18);
-    c.fillStyle = HEX.BONE; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    ellipse(c, 0, 13, 6.6, 6.8, HEX.INK);
-    eye(c, -3, 12.5, 1.7, HEX.SAND); eye(c, 3, 12.5, 1.7, HEX.SAND);
-    // arm + candle, flame flickers between frames
-    c.strokeStyle = HEX.BONE; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(8, 22); c.lineTo(15, 25); c.stroke();
-    c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
-    c.fillStyle = HEX.BONE; c.strokeStyle = OUT; c.lineWidth = 1.6;
-    c.beginPath(); c.roundRect(14, 20, 5, 9, 1.5); c.fill(); c.stroke();
-    glowDot(c, 16.5, 13 - f, 11 + f * 2, rgba(HEX.SAND, 0.75));
-    c.beginPath(); c.moveTo(16.5, 20); c.quadraticCurveTo(12 + f * 2, 14, 16.5 + w * 0.3, 8 - f * 2); c.quadraticCurveTo(21, 14, 16.5, 20);
-    c.fillStyle = HEX.HFIRE; c.fill();
-    c.beginPath(); c.moveTo(16.5, 19); c.quadraticCurveTo(14.5, 15, 16.5, 11.5 - f); c.quadraticCurveTo(18.5, 15, 16.5, 19);
-    c.fillStyle = HEX.BONE; c.fill();
-    c.restore();
+    const w = f ? 2.5 : -2.5, [L, M, D] = [HEX.WHITE, HEX.BONE, HEX.HULK];
+    const flame = (x, y, h) => {
+      glowDot(c, x, y - h * 0.4, h * 1.3, rgba(HEX.HFIRE, 0.6));
+      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - h * 0.5, y - h * 0.4, x + w * 0.4, y - h); c.quadraticCurveTo(x + h * 0.5, y - h * 0.4, x, y); c.closePath();
+      c.fillStyle = HEX.HFIRE; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke(); circle(c, x, y - h * 0.3, h * 0.17, HEX.WHITE);
+    };
+    // robe, trailing sleeve
+    solid(c, outline([[14, 24], [32, 24], [36, 42], [31, 40], [28 + w * 0.5, 47], [23, 41], [18 + w * 0.5, 47], [14, 41], [9, 44]]), 9, 24, 36, 47, M, HEX.HULK_L, HEX.HULK_D);
+    c.strokeStyle = HEX.HEYE_D; c.lineWidth = 4; c.beginPath(); c.moveTo(21, 26); c.lineTo(20 + w * 0.3, 40); c.stroke();
+    // crown of candles melted onto the hood
+    for (const [x, y] of [[14, 13], [23, 10], [32, 13]]) { c.beginPath(); c.roundRect(x - 2.5, y - 3, 5, 9, 1.5); c.fillStyle = HEX.BONE; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke(); flame(x, y - 3, x === 23 ? 7 : 6); }
+    solid(c, (k) => { k.moveTo(10, 27); k.bezierCurveTo(8, 14, 16, 11, 23, 11); k.bezierCurveTo(30, 11, 38, 14, 36, 27); k.lineTo(30, 30); k.lineTo(23, 28); k.lineTo(16, 30); k.closePath(); }, 9, 11, 37, 30, L, M, D);
+    // wax running down
+    c.strokeStyle = HEX.WHITE; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(18, 14); c.lineTo(18, 17); c.moveTo(24, 13); c.lineTo(24, 15); c.stroke();
+    ellipse(c, 23, 22.5, 8.4, 6.6, HEX.INK);
+    glare(c, 19.4, 22.5, 3, -1, HEX.HGLARE); glare(c, 26.6, 22.5, 3, 1, HEX.HGLARE);
+    // held candle
+    const hy = 30 + w * 0.3;
+    solid(c, outline([[28, 27], [38, hy - 2], [40, hy + 7], [28, 34]]), 28, 27, 40, 37, L, M, D, 1.6);
+    c.beginPath(); c.roundRect(37, hy - 8, 5, 12, 1.5); c.fillStyle = HEX.BONE; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke();
+    flame(39.5, hy - 8, 8);
   });
   drawExtraEnemies();
   for (const n of Object.keys(frames)) if (/^(gloomling|moth|husk|wraith|splitter|broodling|beetle|spitter|sentinel|matron|colossus|herald|tyrant|imp|frostwisp|lurker|hollow|scarab|acolyte|stormkite|forge|totem)\d+$/.test(n)) rimFrame(n);
@@ -1583,26 +1654,27 @@ function drawObjectives() {
   });
   // Cinder forge / nest — squat, spewing sparks (enemy texture)
   for (const f of [0, 1]) make('forge' + f, 72, 64, (c) => {
+    const [L, M, D] = [HEX.HULK_L, HEX.HULK, HEX.HULK_D];
     shadow(c, 36, 58, 31, 6);
     glowDot(c, 36, 34, f ? 36 : 31, rgba(HEX.HFIRE, 0.6));
-    c.beginPath(); c.moveTo(6, 56); c.bezierCurveTo(2, 36, 12, 18, 36, 16); c.bezierCurveTo(60, 18, 70, 36, 66, 56); c.closePath();
-    c.fillStyle = lin(c, 0, 16, 0, 56, [[0, HEX.HULK], [1, HEX.HULK_D]]); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    // slag lumps + chimney
-    for (const [x, y, r] of [[14, 40, 5], [58, 38, 5.5], [22, 24, 4], [52, 24, 4.5]]) circle(c, x, y, r, HEX.HULK, OUT, 1.6);
-    c.fillStyle = HEX.HULK_D; c.beginPath(); c.roundRect(30, 1, 12, 18, 3); c.fill(); c.stroke();
-    ellipse(c, 36, 2, 6, 2.2, HEX.HFIRE, OUT, 1.6);
-    // glowing cracks
-    c.strokeStyle = f ? HEX.SAND : HEX.HFIRE; c.lineWidth = 1.6; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(12, 30); c.lineTo(18, 34); c.lineTo(16, 42); c.moveTo(60, 30); c.lineTo(54, 35); c.lineTo(57, 44); c.moveTo(36, 17); c.lineTo(34, 23); c.stroke();
-    // furnace mouth
-    c.beginPath(); c.moveTo(22, 56); c.lineTo(22, 42); c.quadraticCurveTo(36, 28, 50, 42); c.lineTo(50, 56); c.closePath();
-    c.fillStyle = HEX.WOOD_D; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.save(); c.beginPath(); c.moveTo(24, 56); c.lineTo(24, 43); c.quadraticCurveTo(36, 32, 48, 43); c.lineTo(48, 56); c.clip();
-    c.fillStyle = radial(c, 36, 54, 22, [[0, HEX.BONE], [0.35, HEX.HFIRE], [0.75, HEX.HFIRE], [1, HEX.HFIRE_D]]); c.fillRect(20, 30, 32, 28); c.restore();
-    c.fillStyle = HEX.HULK_L; c.fillRect(20, 54, 32, 4); c.strokeStyle = OUT; c.lineWidth = 1.6; c.strokeRect(20, 54, 32, 4);
-    // sparks
-    const sp = f ? [[26, 4], [46, 2], [38, 11], [54, 8], [18, 12]] : [[30, 2], [42, 5], [48, 10], [24, 9], [58, 3]];
-    for (const [x, y] of sp) { glowDot(c, x, y, 4, rgba(HEX.SAND, 0.9)); circle(c, x, y, 1.1, HEX.BONE); }
+    // chimneys, lit in turn
+    for (const [x, y, w, on] of [[18, 9, 6, !f], [36, 5, 8, f], [54, 9, 6, !f]]) {
+      solid(c, outline([[x - w, 30], [x - w * 0.8, y + 4], [x + w * 0.8, y + 4], [x + w, 30]]), x - w, y + 4, x + w, 30, L, M, D);
+      if (on) glowDot(c, x, y + 2, 12, rgba(HEX.HFIRE, 0.9));
+      ellipse(c, x, y + 4, w, 2.8, on ? HEX.HFIRE_H : HEX.HFIRE, OUT, 1.6);
+    }
+    // a skull of slag
+    solid(c, outline([[4, 58], [6, 38], [14, 24], [26, 19], [46, 19], [58, 24], [66, 38], [68, 58], [54, 55], [48, 59], [24, 59], [18, 55]]), 4, 19, 68, 59, L, M, D);
+    c.strokeStyle = f ? HEX.HFIRE_H : HEX.HFIRE; c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(10, 40); c.lineTo(15, 44); c.lineTo(12, 52); c.moveTo(62, 40); c.lineTo(57, 45); c.lineTo(60, 52); c.moveTo(36, 20); c.lineTo(34, 25); c.lineTo(37, 28); c.stroke();
+    for (const s of [-1, 1]) glare(c, 36 + s * 13, 32, 7, s, f ? HEX.HGLARE : HEX.HEYE);
+    // furnace mouth behind iron teeth
+    c.beginPath(); c.moveTo(17, 43); c.quadraticCurveTo(36, 36, 55, 43); c.lineTo(50, 57); c.lineTo(22, 57); c.closePath();
+    c.fillStyle = radial(c, 36, 52, 21, [[0, HEX.WHITE], [0.3, HEX.HFIRE_H], [0.7, HEX.HFIRE], [1, HEX.HFIRE_D]]); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
+    for (const [x, y] of [[23, 42], [31.5, 40.2], [40.5, 40.2], [49, 42]]) poly(c, [[x - 3.8, y], [x + 3.8, y], [x, y + 8.5]], HEX.SLATE_L, OUT, 1.6);
+    for (const x of [27, 36, 45]) poly(c, [[x - 3.8, 57], [x + 3.8, 57], [x, 50]], HEX.SLATE_L, OUT, 1.6);
+    const sp = f ? [[27, 5], [46, 6], [64, 14]] : [[28, 9], [44, 3], [8, 13]];
+    for (const [x, y] of sp) { glowDot(c, x, y, 4, rgba(HEX.HFIRE_H, 0.9)); circle(c, x, y, 1.2, HEX.WHITE); }
   });
   // Hearthstone — flat ring-shaped stone hearth, empty bowl
   make('hearthstone', 56, 48, (c) => {
@@ -1675,28 +1747,19 @@ function drawObjectives() {
   // Pilgrim — the Last Acolyte, small hooded traveller with a candle
   for (const f of [0, 1]) make('pilgrim' + f, 46, 50, (c) => {
     shadow(c, 23, 46, 13, 3.5);
-    const w = f ? 2.5 : -2.5, bob = f ? -1 : 0;
-    c.save(); c.translate(23, bob);
-    c.beginPath(); c.moveTo(-12, 22); c.quadraticCurveTo(-14, 6, 0, 4); c.quadraticCurveTo(14, 6, 12, 22);
-    c.lineTo(14, 42); c.lineTo(8, 40 + w * 0.5); c.lineTo(3, 45); c.lineTo(-2, 41 - w); c.lineTo(-8, 45); c.lineTo(-14, 41); c.closePath();
-    c.fillStyle = lin(c, 0, 4, 0, 46, [[0, HEX.WOOD_L], [1, HEX.WOOD]]); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.fillStyle = HEX.BONE; c.fillRect(-10, 25, 20, 3); c.strokeStyle = OUT; c.lineWidth = 1.2; c.strokeRect(-10, 25, 20, 3);
-    c.strokeStyle = rgba(HEX.WOOD_D, 0.5); c.lineWidth = 1.2; c.beginPath(); c.moveTo(-4, 30); c.lineTo(-5, 39); c.moveTo(5, 30); c.lineTo(5 + w * 0.3, 38); c.stroke();
-    // hood + warm face
-    c.beginPath(); c.moveTo(-11, 19); c.bezierCurveTo(-13, -1, 13, -1, 11, 19); c.quadraticCurveTo(0, 23, -11, 19);
-    c.fillStyle = HEX.SAND; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    ellipse(c, 0, 13, 7, 7, HEX.WOOD_D);
-    ellipse(c, 0, 15, 5.2, 4.6, HEX.SKIN);
-    bigEye(c, -2.6, 13, HEX.R_GOLD_D, 1.9, 2.4); bigEye(c, 2.6, 13, HEX.R_GOLD_D, 1.9, 2.4);
-    blush(c, -4.5, 17); blush(c, 4.5, 17);
-    // arm + candle
-    c.strokeStyle = HEX.WOOD_L; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(8, 22); c.lineTo(15, 25); c.stroke();
-    c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
-    c.fillStyle = HEX.R_LIGHT; c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.roundRect(14, 21, 5, 9, 1.5); c.fill(); c.stroke();
-    glowDot(c, 16.5, 14 - f, 12 + f * 2, rgba(HEX.EMBER_L, 0.95));
-    c.beginPath(); c.moveTo(16.5, 21); c.quadraticCurveTo(12 + f * 2, 15, 16.5 + w * 0.3, 8 - f * 2); c.quadraticCurveTo(21, 15, 16.5, 21);
-    c.fillStyle = HEX.EMBER_L; c.fill();
-    c.beginPath(); c.moveTo(16.5, 20); c.quadraticCurveTo(14.5, 16, 16.5, 12.5 - f); c.quadraticCurveTo(18.5, 16, 16.5, 20); c.fillStyle = HEX.EMBER_H; c.fill();
+    const w = f ? 2 : -2;
+    c.save(); c.translate(0, f ? -1 : 0);
+    solid(c, outline([[14, 24], [32, 24], [36, 43], [29, 42], [24 + w, 46], [18, 42], [10, 44]]), 10, 24, 36, 46, HEX.SAND, HEX.WOOD_L, HEX.WOOD);
+    c.fillStyle = HEX.EMBER; c.fillRect(13.5, 31, 20, 3.4); c.strokeStyle = OUT; c.lineWidth = 1.2; c.strokeRect(13.5, 31, 20, 3.4);
+    solid(c, (k) => { k.moveTo(10, 26); k.bezierCurveTo(8, 11, 17, 7, 25, 3); k.quadraticCurveTo(26, 7, 30, 9); k.bezierCurveTo(38, 13, 38, 20, 36, 26); k.quadraticCurveTo(23, 32, 10, 26); k.closePath(); }, 9, 3, 37, 30, HEX.EMBER_H, HEX.SAND, HEX.WOOD_L);
+    ellipse(c, 23, 20, 8.6, 7.6, lin(c, 16, 14, 32, 28, [[0, HEX.EMBER_H], [0.5, HEX.SKIN], [1, HEX.SKIN_D]]), OUT, 1.6);
+    bigEye(c, 19.6, 19.5, HEX.R_GOLD_D, 2.4, 3); bigEye(c, 26.4, 19.5, HEX.R_GOLD_D, 2.4, 3);
+    blush(c, 17, 24); blush(c, 29, 24); smile(c, 23, 23, 1.8);
+    solid(c, outline([[29, 27], [37, 28], [38, 35], [29, 33]]), 29, 27, 38, 35, HEX.SAND, HEX.WOOD_L, HEX.WOOD, 1.6);
+    c.fillStyle = HEX.R_LIGHT; c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.roundRect(36, 23, 5.5, 11, 1.5); c.fill(); c.stroke();
+    glowDot(c, 38.7, 16, 13 + f * 2, rgba(HEX.EMBER_L, 0.95));
+    c.beginPath(); c.moveTo(38.7, 23); c.quadraticCurveTo(34, 17, 38.7 + w * 0.4, 10 - f); c.quadraticCurveTo(43, 17, 38.7, 23); c.closePath(); c.fillStyle = HEX.EMBER_L; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
+    ellipse(c, 38.7, 19.4, 1.4, 2.4, HEX.WHITE);
     c.restore();
   });
   // Sun shard pickup
@@ -1711,27 +1774,26 @@ function drawObjectives() {
   });
   // Sunbearer — golden scarab carrying a glowing sun disc (enemy texture)
   for (const f of [0, 1]) make('sunbearer' + f, 40, 40, (c) => {
-    foot(c, 20, 36, 14, 4);
-    c.translate(0, -3);
-    glowDot(c, 20, 15, 18, rgba(HEX.R_GOLD, 0.7));
-    c.lineCap = 'round';
-    for (const s of [-1, 1]) for (const [y, dy] of [[26, 6], [30, 8], [33, 9]]) {
-      const k = f ? -2 : 2;
-      c.strokeStyle = OUT; c.lineWidth = 4; c.beginPath(); c.moveTo(20 + s * 8, y); c.lineTo(20 + s * 15, y + dy * 0.3 + k * s); c.lineTo(20 + s * 17, y + dy); c.stroke();
-      c.strokeStyle = HEX.EMBER_L; c.lineWidth = 1.6; c.stroke();
+    foot(c, 20, 37, 14, 3);
+    const [L, M, D] = [HEX.EMBER_H, HEX.EMBER_L, HEX.EMBER_D];
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [col, lw] of [[OUT, 4], [HEX.EMBER_L, 1.6]]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.beginPath();
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const k = (i + f + (s > 0 ? 1 : 0)) % 2 ? 2 : -1.5; c.moveTo(20 + s * 8, 25 + i * 3); c.lineTo(20 + s * 15.5, 21 + i * 4.5 + k); c.lineTo(20 + s * 17.5, 28 + i * 4 + k * 0.5); }
+      c.stroke();
     }
-    // body
-    ellipse(c, 20, 27, 13, 9, lin(c, 0, 18, 0, 36, [[0, HEX.R_GOLD], [1, HEX.R_BRONZE]]), OUT, 2.5);
-    c.strokeStyle = rgba(HEX.R_GOLD_D, 0.7); c.lineWidth = 1.4; c.beginPath(); c.moveTo(20, 19); c.lineTo(20, 35); c.stroke();
-    ellipse(c, 14, 24, 3.4, 2, rgba(HEX.EMBER_H, 0.55));
-    // head + horns
-    ellipse(c, 20, 36, 6, 3.6, HEX.R_BRONZE, OUT, 2.5);
-    poly(c, [[16, 36], [13, 32], [18, 34]], HEX.EMBER_H, OUT, 1.2); poly(c, [[24, 36], [27, 32], [22, 34]], HEX.EMBER_H, OUT, 1.2);
-    eye(c, 17.5, 36, 1.3, HEX.EMBER); eye(c, 22.5, 36, 1.3, HEX.EMBER);
-    // sun disc on back
-    glowDot(c, 20, 14, 14, rgba(HEX.EMBER_L, 0.95));
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + f * 0.13; poly(c, [[20 + Math.cos(a - 0.14) * 9, 15 + Math.sin(a - 0.14) * 9], [20 + Math.cos(a) * 14, 15 + Math.sin(a) * 14], [20 + Math.cos(a + 0.14) * 9, 15 + Math.sin(a + 0.14) * 9]], HEX.R_GOLD, HEX.R_GOLD_D, 1); }
-    circle(c, 20, 15, 9, radial(c, 18, 13, 10, [[0, HEX.WHITE], [0.6, HEX.EMBER_L], [1, HEX.EMBER]]), HEX.R_GOLD_D, 1.6);
+    // the sun it stole
+    glowDot(c, 20, 13, 18, rgba(HEX.R_GOLD, 0.85));
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + (f ? 0.31 : 0), p = (t, r) => [20 + Math.cos(a + t) * r, 13.5 + Math.sin(a + t) * r];
+      poly(c, [p(-0.26, 9), p(0, 13), p(0.26, 9)], HEX.R_GOLD, HEX.R_GOLD_D, 1.2);
+    }
+    circle(c, 20, 13.5, 9, radial(c, 17.5, 11, 11, [[0, HEX.WHITE], [0.55, HEX.EMBER_L], [1, HEX.EMBER]]), HEX.R_GOLD_D, 1.6);
+    solid(c, (k) => k.ellipse(20, 27.5, 12.5, 8, 0, 0, TAU), 7.5, 19.5, 32.5, 35.5, L, M, D);
+    c.strokeStyle = OUT; c.lineWidth = 1.4; c.beginPath(); c.moveTo(20, 20); c.lineTo(20, 30); c.stroke();
+    solid(c, (k) => { k.moveTo(12.5, 33); k.quadraticCurveTo(13, 28.5, 20, 28.5); k.quadraticCurveTo(27, 28.5, 27.5, 33); k.quadraticCurveTo(25, 38, 20, 38); k.quadraticCurveTo(15, 38, 12.5, 33); k.closePath(); }, 12.5, 28.5, 27.5, 38, L, HEX.R_BRONZE, HEX.R_GOLD_D, 1.6);
+    // it runs, so its eyes are wide
+    bigEye(c, 16.8, 32.5, HEX.EMBER_D, 2.4, 2.8); bigEye(c, 23.2, 32.5, HEX.EMBER_D, 2.4, 2.8);
   });
   // Lighthouse — tall stone tower, glowing lantern room
   make('lighthouse', 64, 120, (c) => {
@@ -1845,115 +1907,98 @@ function drawNewScenery() {
 
 // Storm kite enemy — crackling storm ray, 2-frame flap
 function drawExtraEnemies() {
+  // Storm Kite — a ray that carries its own lightning
   for (const f of [0, 1]) make('stormkite' + f, 40, 40, (c) => {
     foot(c, 20, 37, 11 * SHADOW.floatWidth, 3 * SHADOW.floatWidth, SHADOW.floatAlpha);
-    glowDot(c, 20, 18, 20, rgba(HEX.FROST, 0.4));
-    c.save(); c.translate(20, 17);
-    const wy = f ? 0.6 : 1, tail = f ? 3 : -3;
-    // tail
-    c.strokeStyle = OUT; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 8); c.quadraticCurveTo(tail * 2, 14, tail, 19); c.stroke();
-    c.strokeStyle = HEX.FROST; c.lineWidth = 1.6; c.stroke();
-    poly(c, [[tail - 3, 19], [tail, 15], [tail + 3, 19]], HEX.FROST_L, OUT, 1.2);
+    glowDot(c, 20, 17, 20, rgba(HEX.FROST, 0.45));
+    const up = f ? 5 : 0, t = f ? 3 : -3;
+    // whip tail ending in a bolt
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [col, lw] of [[OUT, 4], [HEX.GLOOM_L, 1.6]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(20, 24); c.quadraticCurveTo(20 + t * 1.6, 29, 20 + t, 33); c.stroke(); }
+    poly(c, [[20 + t + 2, 29], [20 + t - 4, 34.5], [20 + t, 34.5], [20 + t - 2, 39], [20 + t + 5, 33], [20 + t + 1, 33]], HEX.FROST_H, OUT, 1.2);
     for (const s of [-1, 1]) {
-      c.save(); c.scale(s, wy);
-      c.beginPath(); c.moveTo(0, -8); c.quadraticCurveTo(14, -16, 19, -2); c.quadraticCurveTo(12, 1, 0, 9); c.closePath();
-      c.fillStyle = lin(c, 0, -10, 18, 6, [[0, HEX.GLOOM_D], [1, HEX.GLOOM_D]]); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-      c.strokeStyle = HEX.FROST_L; c.lineWidth = 1.2; c.beginPath(); c.moveTo(3, -3); c.lineTo(10, -6); c.lineTo(8, -2); c.lineTo(15, -3); c.stroke();
-      c.restore();
+      const X = (x) => 20 + s * x;
+      solid(c, (k) => { k.moveTo(X(2), 9); k.quadraticCurveTo(X(10), 8 - up, X(18.5), 3 + up * 2.2); k.quadraticCurveTo(X(18), 14 + up, X(14), 19 + up * 0.5); k.quadraticCurveTo(X(12), 16, X(9), 22); k.quadraticCurveTo(X(6), 20, X(2), 26); k.closePath(); }, X(10) - 9, 3, X(10) + 9, 26, HEX.GLOOM_L, HEX.GLOOM, HEX.GLOOM_D);
+      c.strokeStyle = HEX.FROST_H; c.lineWidth = 1.4; c.beginPath(); c.moveTo(X(5), 14); c.lineTo(X(9), 11 + up * 0.3); c.lineTo(X(10), 14 + up * 0.4); c.lineTo(X(15.5), 8 + up * 1.4); c.stroke();
     }
-    poly(c, [[0, -9], [6, 0], [0, 10], [-6, 0]], lin(c, -6, -9, 6, 10, [[0, HEX.GLOOM_L], [1, HEX.GLOOM_D]]), OUT, 2.5);
-    ellipse(c, -2, -3, 1.8, 3.6, rgba(HEX.WHITE, 0.4));
-    eye(c, -2.6, -1, 1.5, HEX.HGLARE); eye(c, 2.6, -1, 1.5, HEX.HGLARE);
-    c.restore();
-    c.strokeStyle = HEX.BONE; c.lineWidth = 1.5; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(5, 4 + f * 2); c.lineTo(9, 9); c.lineTo(6, 10); c.lineTo(10, 16); c.stroke();
-    glowDot(c, 33, 10 + f * 4, 3, HEX.BOG_L); glowDot(c, 6, 26 - f * 3, 2.6, HEX.BOG_L);
+    solid(c, (k) => { k.moveTo(14, 7); k.lineTo(12.5, 2.5); k.lineTo(17, 5); k.quadraticCurveTo(20, 4, 23, 5); k.lineTo(27.5, 2.5); k.lineTo(26, 7); k.quadraticCurveTo(28, 16, 20, 27); k.quadraticCurveTo(12, 16, 14, 7); k.closePath(); }, 12, 3, 28, 27, HEX.WHITE, HEX.GLOOM_L, HEX.GLOOM_D);
+    glare(c, 16.8, 11.5, 2.8, -1, HEX.HGLARE); glare(c, 23.2, 11.5, 2.8, 1, HEX.HGLARE);
+    c.beginPath(); c.moveTo(16.5, 16); c.quadraticCurveTo(20, 18, 23.5, 16); c.quadraticCurveTo(20, 21 + f, 16.5, 16); c.closePath(); c.fillStyle = HEX.INK; c.fill();
   });
 }
 
 // ---------- new Bearers ----------
 function drawNewBearers() {
-  // Wren — the Wayfarer: windblown teal-and-sand cloak, wide-brim hat, staff with hanging lantern, satchel, boots
+  // Wren — the Wayfarer: wide-brim hat, windblown teal cloak, satchel, crook with a hanging lantern
   makeChar('wren', (c) => {
-    foot(c, 32, 59, 15, 5);
-    // windblown cloak tail
-    c.fillStyle = HEX.OBJ_D; c.strokeStyle = OUT; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(25, 33); c.quadraticCurveTo(10, 34 + STEP * 2, 1, 46 - STEP * 3); c.lineTo(5, 53 - STEP * 2); c.quadraticCurveTo(13, 46, 26, 46); c.closePath(); c.fill(); c.stroke();
-    c.strokeStyle = HEX.EMBER_H; c.lineWidth = 1.4; c.beginPath(); c.moveTo(4, 50 - STEP * 2); c.quadraticCurveTo(12, 44, 24, 44); c.stroke();
-    boots(c, 32, HEX.WOOD, HEX.WOOD_D);
-    poly(c, [[21, 52], [24, 33], [40, 33], [43, 52]], HEX.OBJ_D, OUT, 2.5);
-    poly(c, [[27, 52], [28, 36], [36, 36], [37, 52]], HEX.EMBER_H);
-    c.fillStyle = HEX.WOOD; c.fillRect(22, 44, 20, 3);
-    // satchel
-    c.fillStyle = HEX.WOOD_L; c.strokeStyle = OUT; c.lineWidth = 2.5; c.beginPath(); c.roundRect(37, 41, 12, 11, 3); c.fill(); c.stroke();
-    c.fillStyle = HEX.R_BRONZE; c.fillRect(38, 41, 10, 4); circle(c, 43, 46, 1.4, HEX.EMBER_H);
-    c.strokeStyle = HEX.WOOD; c.lineWidth = 2.5; c.beginPath(); c.moveTo(25, 34); c.lineTo(40, 42); c.stroke();
-    // head
-    circle(c, 32, 23, 12, HEX.SKIN, OUT, 2.5);
-    c.fillStyle = HEX.R_GOLD_D; c.beginPath(); c.moveTo(20, 24); c.quadraticCurveTo(21, 15, 32, 15); c.quadraticCurveTo(43, 15, 44, 24); c.quadraticCurveTo(40, 19, 32, 19); c.quadraticCurveTo(24, 19, 20, 24); c.fill(); c.lineWidth = 1.6; c.strokeStyle = OUT; c.stroke();
-    bigEye(c, 27.5, 25, HEX.OBJ_D, 3.2, 4.2); bigEye(c, 36.5, 25, HEX.OBJ_D, 3.2, 4.2);
-    blush(c, 22.5, 30); blush(c, 41.5, 30); smile(c, 32, 30, 2.4);
-    // wide-brim hat
-    ellipse(c, 32, 16, 22, 5.6, HEX.SAND, OUT, 2.5);
-    c.beginPath(); c.moveTo(21, 15); c.bezierCurveTo(21, 3, 43, 3, 43, 15); c.quadraticCurveTo(32, 19, 21, 15);
-    c.fillStyle = HEX.SAND; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.fillStyle = HEX.MOSS; c.fillRect(22, 11, 20, 3.6);
-    poly(c, [[38, 10], [44, 3], [42, 12]], HEX.EMBER_D, OUT, 1.2);
-    // staff + hanging lantern
-    c.strokeStyle = OUT; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(9, 58); c.lineTo(10, 14); c.stroke();
-    c.strokeStyle = HEX.WOOD_L; c.lineWidth = 2.5; c.stroke();
-    c.strokeStyle = HEX.WOOD; c.lineWidth = 1.4; c.beginPath(); c.moveTo(10, 14); c.quadraticCurveTo(15, 10, 17, 16); c.stroke();
-    glowDot(c, 17 + STEP * 0.6, 24, 12, rgba(HEX.EMBER_L, 0.9));
-    c.fillStyle = HEX.WOOD_L; c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.roundRect(13.5 + STEP * 0.6, 17, 7, 10, 2); c.fill(); c.stroke();
-    ellipse(c, 17 + STEP * 0.6, 22, 2.2, 3.2, HEX.EMBER_H);
-    circle(c, 12, 39, 3, HEX.SKIN, OUT, 1.6);
-  });
-  // Mordrel — the Pactbound: gaunt scholar-priest, crimson-and-black coat, contract scrolls + chains, pact brand
+    const [L, M, D] = [HEX.OBJ, HEX.OBJ_D, HEX.MOSS];
+    foot(c, 32, 59, 16, 5);
+    // cloak caught by the wind
+    solid(c, (k) => { k.moveTo(27, 32); k.quadraticCurveTo(14, 36 + STEP * 2, 3, 38 - STEP * 3); k.lineTo(7, 44 - STEP * 2); k.lineTo(2, 50 - STEP * 2); k.quadraticCurveTo(12, 55, 24, 53); k.lineTo(38, 52); k.lineTo(39, 32); k.closePath(); }, 2, 32, 39, 55, L, M, D);
+    stride(c, 32, HEX.WOOD_L, HEX.WOOD, HEX.WOOD_D);
+    solid(c, outline([[22, 50], [24, 33], [40, 33], [43, 50], [32, 53]]), 22, 33, 43, 53, HEX.WHITE, HEX.EMBER_H, HEX.SAND);
+    c.strokeStyle = HEX.WOOD; c.lineWidth = 2.5; c.beginPath(); c.moveTo(25, 35); c.lineTo(42, 45); c.stroke();
+    solid(c, (k) => k.roundRect(37, 42, 13, 11, 3), 37, 42, 50, 53, HEX.R_BRONZE, HEX.WOOD_L, HEX.WOOD);
+    c.strokeStyle = OUT; c.lineWidth = 1.4; c.beginPath(); c.moveTo(38, 46.5); c.lineTo(49, 46.5); c.stroke(); circle(c, 43.5, 47, 1.7, HEX.EMBER_L, OUT, 1.2);
+    // crook and lantern
+    for (const [col, lw] of [[OUT, 4], [HEX.WOOD_L, 1.6]]) {
+      c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(52, 58); c.lineTo(53, 18); c.bezierCurveTo(53, 8, 62, 9, 60, 17); c.stroke();
+    }
+    const lx = 59 - STEP;
+    glowDot(c, lx, 26, 13, rgba(HEX.EMBER, 0.95));
+    solid(c, (k) => k.roundRect(lx - 4.5, 19, 8.5, 12, 2.5), lx - 5, 19, lx + 4, 31, HEX.WHITE, HEX.EMBER_L, HEX.EMBER_D, 1.6);
+    poly(c, [[lx, 21], [lx + 2, 25], [lx, 28.5], [lx - 2, 25]], HEX.WHITE);
+    sleeve(c, 40, 36, 49, 38, HEX.WHITE, HEX.EMBER_H, HEX.SAND);
+    sleeve(c, 25, 37, 20, 45 + STEP, HEX.WHITE, HEX.EMBER_H, HEX.SAND);
+    solid(c, outline([[20, 32], [44, 32], [41, 38], [32, 40], [23, 38]]), 20, 32, 44, 40, L, M, D);
+    face(c, 32, 22, 12.5);
+    for (const s of [-1, 1]) solid(c, (k) => { k.moveTo(32 + s * 8, 15); k.lineTo(32 + s * 15, 16); k.quadraticCurveTo(32 + s * 17, 24, 32 + s * 13, 31); k.quadraticCurveTo(32 + s * 11, 24, 32 + s * 8, 15); k.closePath(); }, 32 + s * 12 - 5, 15, 32 + s * 12 + 5, 31, HEX.EMBER, HEX.EMBER_D, HEX.R_GOLD_D, 1.6);
+    bigEye(c, 27.5, 23.5, HEX.OBJ_D, 3.4, 4.2); bigEye(c, 36.5, 23.5, HEX.OBJ_D, 3.4, 4.2);
+    blush(c, 24, 29); blush(c, 40, 29); smile(c, 32, 28, 2.6);
+    // hat: crown behind a brim that dips over one eye
+    c.save(); c.translate(32, 14); c.rotate(-0.1);
+    solid(c, (k) => { k.moveTo(-12, 1); k.bezierCurveTo(-11, -17, 4, -16, 5, -11); k.bezierCurveTo(12, -12, 12, -4, 12, 1); k.closePath(); }, -12, -15, 12, 2, HEX.EMBER_H, HEX.SAND, HEX.WOOD_L);
+    c.fillStyle = HEX.OBJ_D; c.fillRect(-11, -4.5, 22, 4);
+    poly(c, [[6, -3], [13, -13], [15, -9], [11, -2]], HEX.EMBER, OUT, 1.4);
+    solid(c, (k) => { k.moveTo(-23, 0); k.quadraticCurveTo(0, -6, 22, -1); k.quadraticCurveTo(25, 3, 16, 5); k.quadraticCurveTo(0, 1, -16, 6); k.quadraticCurveTo(-26, 5, -23, 0); k.closePath(); }, -24, -5, 24, 6, HEX.EMBER_H, HEX.SAND, HEX.WOOD_L);
+    c.restore();
+  }, 0.93, -2);
+  // Mordrel — the Pactbound: gaunt and pale, split black-and-crimson coat, contracts circling, the brand alight in one hand
   makeChar('mordrel', (c) => {
-    foot(c, 32, 59, 15, 5);
-    // orbiting scrolls behind
-    const orb = (x, y, rot) => {
-      c.save(); c.translate(x, y + STEP * 0.8); c.rotate(rot);
-      glowDot(c, 0, 0, 10, rgba(HEX.CRIMSON, 0.7));
-      c.fillStyle = HEX.BONE; c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.roundRect(-3.6, -7, 7.2, 14, 1.6); c.fill(); c.stroke();
-      c.fillStyle = HEX.CRIMSON; c.fillRect(-4.4, -7.6, 8.8, 2.4); c.fillRect(-4.4, 5.2, 8.8, 2.4);
-      c.strokeStyle = HEX.CRIMSON; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-1.8, -3); c.lineTo(1.8, -3); c.moveTo(-1.8, 0); c.lineTo(1.8, 0); c.moveTo(-1.8, 3); c.lineTo(0.6, 3); c.stroke();
+    foot(c, 32, 59, 16, 5);
+    const scroll = (x, y, rot) => {
+      c.save(); c.translate(x, y); c.rotate(rot);
+      glowDot(c, 0, 0, 13, rgba(HEX.EMBER, 0.55));
+      solid(c, (k) => k.roundRect(-4.5, -8, 9, 16, 1.5), -4.5, -8, 4.5, 8, HEX.WHITE, HEX.BONE, HEX.SAND, 1.6);
+      c.fillStyle = HEX.CRIMSON; c.fillRect(-2.4, -4, 4.8, 1.4); c.fillRect(-2.4, -1, 4.8, 1.4); circle(c, 0, 4, 1.8, HEX.CRIMSON);
+      for (const e of [-8, 8]) { c.beginPath(); c.roundRect(-6, e - 1.8, 12, 3.6, 1.8); c.fillStyle = HEX.EMBER_L; c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke(); }
       c.restore();
     };
-    orb(7, 24, -0.3); orb(56, 20, 0.3); orb(55, 44, -0.15);
-    boots(c, 32, HEX.INK, HEX.INK);
-    // long black-and-crimson coat
-    poly(c, [[19, 54], [22, 33], [42, 33], [45, 54]], HEX.WOOD_D, OUT, 2.5);
-    poly(c, [[26, 54], [28, 36], [36, 36], [38, 54]], HEX.CRIMSON);
-    c.strokeStyle = HEX.CRIMSON; c.lineWidth = 1.2; c.beginPath(); c.moveTo(32, 36); c.lineTo(32, 54); c.stroke();
-    for (const y of [40, 46]) circle(c, 29.5, y, 1.1, HEX.EMBER_L);
-    c.fillStyle = HEX.INK; c.fillRect(21, 44, 22, 3.4);
-    // hanging chains at belt
-    c.strokeStyle = HEX.SLATE_H; c.lineWidth = 1.6; c.setLineDash([2.4, 1.8]);
-    c.beginPath(); c.moveTo(24, 46); c.quadraticCurveTo(21 - STEP * 2, 54, 25 - STEP * 3, 59); c.moveTo(40, 46); c.quadraticCurveTo(44 + STEP * 2, 54, 40 + STEP * 3, 59); c.stroke(); c.setLineDash([]);
-    circle(c, 25 - STEP * 3, 59, 1.7, HEX.FROST_H, OUT, 1); circle(c, 40 + STEP * 3, 59, 1.7, HEX.FROST_H, OUT, 1.2);
-    // high collar
-    poly(c, [[21, 34], [24, 26], [30, 34]], HEX.INK, OUT, 1.8); poly(c, [[43, 34], [40, 26], [34, 34]], HEX.INK, OUT, 1.6);
-    // head: pale, gaunt
-    c.beginPath(); c.moveTo(20, 20); c.quadraticCurveTo(20, 6, 32, 6); c.quadraticCurveTo(44, 6, 44, 20); c.quadraticCurveTo(43, 33, 32, 36); c.quadraticCurveTo(21, 33, 20, 20);
-    c.fillStyle = HEX.FROST_H; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    ellipse(c, 24.5, 30, 3, 1.4, rgba(HEX.SLATE_L, 0.35)); ellipse(c, 39.5, 30, 3, 1.4, rgba(HEX.SLATE_L, 0.35));
-    // slicked black hair with crimson streak
-    c.fillStyle = HEX.INK; c.beginPath(); c.moveTo(19, 20); c.bezierCurveTo(16, 2, 48, 2, 45, 20); c.quadraticCurveTo(42, 11, 36, 12); c.lineTo(30, 9); c.quadraticCurveTo(22, 11, 19, 20); c.fill(); c.lineWidth = 2.5; c.strokeStyle = OUT; c.stroke();
-    c.strokeStyle = HEX.CRIMSON; c.lineWidth = 1.6; c.beginPath(); c.moveTo(33, 5); c.quadraticCurveTo(36, 8, 36, 12); c.stroke();
-    // ember eyes
-    glowDot(c, 27, 22, 8, rgba(HEX.EMBER_D, 0.5)); glowDot(c, 37, 22, 8, rgba(HEX.EMBER_D, 0.5));
-    ellipse(c, 27, 22, 3.4, 4.2, HEX.WHITE, OUT, 1.5); ellipse(c, 37, 22, 3.4, 4.2, HEX.WHITE, OUT, 1.5);
-    ellipse(c, 27.3, 22.6, 2.4, 3.1, HEX.EMBER_D); ellipse(c, 37.3, 22.6, 2.4, 3.1, HEX.EMBER_D);
-    circle(c, 27.4, 23, 1.2, HEX.WOOD_D); circle(c, 37.4, 23, 1.2, HEX.WOOD_D); circle(c, 26.2, 20.8, 1.1, HEX.WHITE); circle(c, 36.2, 20.8, 1.1, HEX.WHITE);
-    c.strokeStyle = OUT; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(23, 17.5); c.lineTo(30, 18.5); c.moveTo(41, 17.5); c.lineTo(34, 18.5); c.stroke();
-    c.beginPath(); c.moveTo(29, 31); c.quadraticCurveTo(32, 32.4, 35, 31); c.stroke();
-    // hand with pact-sigil brand
-    circle(c, 15, 44 + STEP * 0.6, 4, HEX.FROST_H, OUT, 1.6);
-    glowDot(c, 15, 44 + STEP * 0.6, 7, rgba(HEX.CRIMSON, 0.9));
-    poly(c, star(15, 44 + STEP * 0.6, 3.2, 1.3, 5, -Math.PI / 2), HEX.CRIMSON);
-    c.strokeStyle = HEX.WOOD_D; c.lineWidth = 4; c.beginPath(); c.moveTo(21, 38); c.lineTo(17, 42); c.stroke();
-  });
+    scroll(9.5, 20 - STEP * 2, -0.25); scroll(54.5, 19 + STEP * 2, 0.25);
+    stride(c, 32, HEX.SLATE_L, HEX.SLATE, HEX.SLATE_D);
+    // coat tails
+    solid(c, (k) => { k.moveTo(23, 32); k.lineTo(41, 32); k.quadraticCurveTo(47, 44, 50 + STEP * 2, 57); k.lineTo(38, 53); k.lineTo(32, 46); k.lineTo(26, 53); k.lineTo(14 + STEP * 2, 57); k.quadraticCurveTo(17, 44, 23, 32); k.closePath(); }, 14, 32, 50, 57, HEX.R_LIGHT, HEX.CRIMSON, HEX.WOOD_D);
+    solid(c, outline([[26, 33], [38, 33], [37, 44], [32, 49], [27, 44]]), 26, 33, 38, 49, HEX.SLATE_L, HEX.SLATE_D, HEX.INK, 1.6);
+    for (const y of [38, 42]) circle(c, 32, y, 1.3, HEX.EMBER_L);
+    // chain
+    for (let i = 0; i < 6; i++) circle(c, 22 + i * 4, 46.5 + Math.sin((i / 5) * Math.PI) * 3.4, 1.8, HEX.SLATE_H, OUT, 1.2);
+    sleeve(c, 41, 37, 46, 46 - STEP, HEX.R_LIGHT, HEX.CRIMSON, HEX.WOOD_D, HEX.FROST_H);
+    // the brand
+    const by = 42 + STEP;
+    glowDot(c, 11, by - 1, 14, rgba(HEX.EMBER, 0.95));
+    poly(c, star(10, by - 2, 7.5, 3, 5, -Math.PI / 2), HEX.EMBER_L, OUT, 1.4);
+    circle(c, 10, by - 2, 2.2, HEX.WHITE);
+    sleeve(c, 23, 37, 16, by + 4, HEX.R_LIGHT, HEX.CRIMSON, HEX.WOOD_D, HEX.FROST_H);
+    // standing collar
+    for (const s of [-1, 1]) solid(c, outline([[32 + s * 5, 37], [32 + s * 17, 24], [32 + s * 14, 38]]), 32 + s * 11 - 6, 24, 32 + s * 11 + 6, 38, HEX.R_LIGHT, HEX.CRIMSON, HEX.WOOD_D);
+    solid(c, (k) => { k.moveTo(19.5, 18); k.quadraticCurveTo(20, 5, 32, 5); k.quadraticCurveTo(44, 5, 44.5, 18); k.quadraticCurveTo(44, 29, 32, 37); k.quadraticCurveTo(20, 29, 19.5, 18); k.closePath(); }, 19, 5, 45, 37, HEX.WHITE, HEX.FROST_H, HEX.SLATE_H);
+    // hair, swept back to points
+    solid(c, (k) => { k.moveTo(19, 23); k.quadraticCurveTo(11, 17, 13, 7); k.quadraticCurveTo(17, 10, 19, 8); k.bezierCurveTo(24, -2, 40, -2, 45, 8); k.quadraticCurveTo(47, 10, 51, 7); k.quadraticCurveTo(53, 17, 45, 23); k.quadraticCurveTo(44, 14, 37, 12); k.lineTo(32, 18); k.lineTo(27, 12); k.quadraticCurveTo(20, 14, 19, 23); k.closePath(); }, 12, 0, 52, 23, HEX.SLATE_L, HEX.SLATE_D, HEX.INK);
+    c.strokeStyle = HEX.CRIMSON; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(36, 3.5); c.quadraticCurveTo(41, 6, 42, 12); c.stroke();
+    bigEye(c, 26.5, 22, HEX.EMBER, 3.4, 3.9); bigEye(c, 37.5, 22, HEX.EMBER, 3.4, 3.9);
+    c.strokeStyle = OUT; c.lineWidth = 1.6; c.beginPath(); c.moveTo(22, 16.6); c.lineTo(30, 19); c.moveTo(42, 16.6); c.lineTo(34, 19); c.moveTo(29, 30.4); c.quadraticCurveTo(33, 31.4, 36, 28.8); c.stroke();
+  }, 0.96);
 }
 
 // ---------- digits for damage numbers ----------
