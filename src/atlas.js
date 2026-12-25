@@ -861,8 +861,9 @@ function solid(c, trace, x0, y0, x1, y1, L, M, D, lw = 2.5) {
   c.beginPath(); trace(c);
   c.fillStyle = lin(c, x0, y0, x1, y1, [[0, L], [0.5, M], [1, D]]); c.fill();
   c.clip();
-  edge(-w * 0.13, -h * 0.12, rgba(D, 0.6));
-  edge(w * 0.07, h * 0.08, rgba(HEX.WHITE, 0.4));
+  // capped, so the light on a boss is a rim and not a stripe
+  edge(-Math.min(9, w * 0.13), -Math.min(9, h * 0.12), rgba(D, 0.6));
+  edge(Math.min(4, w * 0.07), Math.min(4, h * 0.08), rgba(HEX.WHITE, 0.4));
   c.restore();
   c.beginPath(); trace(c);
   c.lineWidth = lw; c.lineJoin = 'round'; c.strokeStyle = OUT; c.stroke();
@@ -1032,7 +1033,7 @@ function drawEnemies() {
     circle(c, 32, 28, 8, HEX.HEYE); circle(c, 32, 28, 4, HEX.INK); circle(c, 29, 25, 2, HEX.WHITE);
   });
   // ---- Bosses ----
-  drawBosses(make, { HEX, rgba, OUT, TAU, lin, radial, circle, ellipse, poly, shadow, glowDot });
+  drawBosses(make, { HEX, rgba, OUT, TAU, lin, radial, circle, ellipse, poly, shadow, glowDot, solid, outline, glare });
 
   // Cinder Imp — squat ember-bodied imp with a flame tuft (Ashfields)
   for (const f of [0, 1]) make('imp' + f, 40, 42, (c) => {
