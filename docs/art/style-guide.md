@@ -127,15 +127,15 @@ All contrast figures are WCAG 2.x ratios. All colour distances are CIE76 ΔE (La
 |---|---|---|
 | Enemy body (normal) | ≥ 3.0 for minions. Totem ≥ 4.0. Bosses are exempt (silhouette rule below) | min 3.61 (forge0 on Rimewood) |
 | Enemy body (elite, × `0xfff0d0`) | ≥ 3.0 for minions. Totem ≥ 3.5. Bosses are exempt | min 3.40 (forge0 on Rimewood) |
-| Pickup / reward | ≥ 4.5 | min 4.58 (pilgrim0 on Rimewood) |
+| Pickup / reward | ≥ 4.5 | min 4.74 (waystone0 on Rimewood) |
 | Objective | ≥ 4.5 | rot pool is Moss + Objective (no Bog). Top-3 colour share 0.115 |
-| Bearer | ≥ 4.0. Hunter ≥ 4.5 | min 4.26 (warden on Rimewood). Hunter 5.02 |
+| Bearer | ≥ 4.0. Hunter ≥ 4.5 | min 5.06 (warden on Rimewood). Hunter at least that |
 | Prop, at alpha 0.8 over the ground | 1.4 – 2.0 | 1.45 (rock1, Rimewood) – 1.68 (shroom, Reliquary) |
 | Hazards (not dimmed, glow allowed) | ≥ 3.0 | vent 3.99, lightrod 4.41. Ink edge share 0.875 and 0.977 |
 | Enemy rim composite | ≥ 3.0 | 4.26 on Rimewood |
 | Enemy eyes / irises | ≥ 4.5 | held from v1 |
 
-Boss craft (`npm run contrast`) keeps a real gradient on every boss, Herald void ≤ 0.20, Tyrant ink share ≤ 0.30, Matron ink-edge ≥ 0.90, and a pose change ≥ 0.10 between the two ends of the idle cycle. Body hues stay ΔE ≥ 25 apart and ΔE ≥ 15 from the Gloomling. The Tyrant's windup (the corona flare, before the crack) is ≥ 0.20, larger than the idle pose, and at least twice that idle step. The Matron's summon windup is ≥ 0.20. The Tyrant corona, composited at its real alpha over the Gloam and area-averaged to zoom 0.6, must put at least 40% of its pixels at L* ≥ 65, and no corona pixel may sit in an olive/green hue (HSL 40–160°, chroma ≥ 20) below L* 50. The disc's largest exact colour stays under 30%. v1.4's read is the zoom-0.6 composite above, not the raw rim. Measured this round: Gloam share at ≥ 3:1 is Matron 13.4%, Tyrant 52.8%, Hollow 17.5%, Colossus 53%, Herald 9.2% (Gloomling, for scale, is 54%). Tyrant corona L* ≥ 65 is 64.7%, olive pixels 0, disc flat share 15.4%. Closest boss bodies are Matron/Tyrant at ΔE 27.8 (Tyrant/Hollow 28.0). Tyrant windup pose 0.245, idle pose 0.121 (2.03×), Matron summon pose 0.22. The v1.1 n80, flat-share and detail floors stay dropped.
+Boss craft (`npm run contrast`) keeps a real gradient on every boss, Herald void ≤ 0.20, Tyrant ink share ≤ 0.30, Matron ink-edge ≥ 0.90, and a pose change ≥ 0.10 between the two ends of the idle cycle. Body hues stay ΔE ≥ 25 apart and ΔE ≥ 15 from the Gloomling. The Tyrant's windup (the corona flare, before the crack) is ≥ 0.20, larger than the idle pose, and at least twice that idle step. The Matron's summon windup is ≥ 0.20. The Tyrant corona, composited at its real alpha over the Gloam and area-averaged to zoom 0.6, must put at least 40% of its pixels at L* ≥ 65, and no corona pixel may sit in an olive/green hue (HSL 40–160°, chroma ≥ 20) below L* 50. The disc's largest exact colour stays under 30%. v1.4's read is the zoom-0.6 composite above, not the raw rim. Measured this round: Gloam share at ≥ 3:1 is Matron 16.1%, Tyrant 42.8%, Hollow 19.3%, Colossus 43.1%, Herald 32.6% (Gloomling, for scale, is 46%). Tyrant corona L* ≥ 65 is 43.9%, olive pixels 0, disc flat share 6%. Closest boss bodies are Matron/Tyrant at ΔE 26.6. Tyrant windup pose 0.240, idle pose 0.113 (2.1×), Matron summon pose 0.31. The v1.1 n80, flat-share and detail floors stay dropped.
 
 **Effective grounds (v1.1, tile mean × stage tint)**
 
@@ -286,7 +286,7 @@ All have luminance between 0.005 and 0.011.
 - Horde and brutes: keep 2, plus the squash.
 - Bosses are 4 frames, and frame 0 against frame 1 changes at least 10% of the opaque silhouette.
 - The frame-swap rate stays in `d.anim`: 4–12 swaps/s.
-- Bearers and enemies are both drawn with `solid()`: a ramp from upper left to lower right, a bright edge on the lit side, a shaded edge on the far side, then the ink outline. The two edges are capped at 4px and 9px so they stay a rim on a boss. Bearers keep the chibi proportions, `bigEye` eyes and friendly ramps; hostile eyes are `glare()` slants (the Sunbearer flees, so it has `bigEye`).
+- Bearers and enemies are both drawn with `solid()`: a ramp from upper left to lower right, a bright edge on the lit side, a shaded edge on the far side, then the ink outline. The two edges are capped at 4px and 9px so they stay a rim on a boss. Bearers keep the chibi proportions, friendly ramps and `bigEye` eyes (Grahm's visor and Pip's goggles are the exceptions). Most hostile creatures use `glare()` slants; the Sunbearer flees, so it has `bigEye`.
 
 ---
 

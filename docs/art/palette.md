@@ -208,7 +208,7 @@ Corona is hostile-only and boss-only. v1.4 moves SOL to `#e0b000` (L* 74.1) and 
 
 v1.3 had tried to hold ΔE ≥ 20 from Reward Gold, Player Ember and CANDLE at once. The only golds that cleared it read as mustard, and the hot stop `#c0d400` read as lime. That pair is retired.
 
-Any two boss body hues differ by ΔE ≥ 25 (closest rendered pair this round: Matron and the Hollow, 25.1). No boss body is within ΔE 15 of the Gloomling. Colossus stays on the Hulk ramp.
+Any two boss body hues differ by ΔE ≥ 25 (closest rendered pair this round: Matron and the Tyrant, 26.6). No boss body is within ΔE 15 of the Gloomling. Colossus stays on the Hulk ramp.
 - this document: how v1 was chosen, including the contrast numbers from the throwaway check
 
 The generation scripts, the mapping CSV and the remap shim stayed out of the repo. They were the inputs to this lock, not something the game loads.
