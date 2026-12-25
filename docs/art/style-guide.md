@@ -224,7 +224,7 @@ All have luminance between 0.005 and 0.011.
 
 - Interior detail lines: 1.2–1.6.
 - Boss strokes are 4.0, including Matron's legs. Horde strokes are 2.5 (moth, wraith, frost wisp included). Broodling and the enemy orb are 1.5.
-- Bearer silhouettes use 2.5. Shared `boots()` is 2.5. The Hearthkeeper uses three widths (1.4, 1.6, 2.5). The atlas source uses eight distinct widths: 1.2, 1.4, 1.5, 1.6, 2.5, 4, and two FX widths (8 and 10).
+- Bearer silhouettes use 2.5. Shared `stride()` legs are 2.5. The Hearthkeeper uses three widths (1.4, 1.6, 2.5). The atlas source uses eight distinct widths: 1.2, 1.4, 1.5, 1.6, 2.5, 4, and two FX widths (8 and 10).
 
 **Rim [Rule], applies to hostile sprites only**
 - RIM `#e6dcff` at **alpha 0.5**, 1 logical px wide, drawn **outside** the INK outline.
@@ -286,7 +286,7 @@ All have luminance between 0.005 and 0.011.
 - Horde and brutes: keep 2, plus the squash.
 - Bosses are 4 frames, and frame 0 against frame 1 changes at least 10% of the opaque silhouette.
 - The frame-swap rate stays in `d.anim`: 4–12 swaps/s.
-- Bearers stay flat chibi colour. Enemies are shaded: a light stop on the upper-left, a dark stop toward the feet.
+- Bearers and enemies are both drawn with `solid()`: a ramp from upper left to lower right, a bright edge on the lit side, a shaded edge on the far side, then the ink outline. The two edges are capped at 4px and 9px so they stay a rim on a boss. Bearers keep the chibi proportions, `bigEye` eyes and friendly ramps; hostile eyes are `glare()` slants (the Sunbearer flees, so it has `bigEye`).
 
 ---
 

@@ -41,7 +41,7 @@ The contrast column gives the min–max for the flat swatch against the 8 effect
 | 28 | `#ff4a2a` | HFIRE | Hostile Fire | Hostile Fire / light | enemy cracks, enemy fire eyes, vents, volatile halo, telegraphs | hostile | 5.09–5.68 |
 | 29 | `#ffa08c` | HFIRE_H | Hostile Fire Core | Hostile Fire / highlight | enemy fire hot core | hostile | 8.66–9.66 |
 | 30 | `#ff3a6a` | HEYE | Hostile Signal | Hostile Signal / base | enemy eyes, boss halo, boss bar | hostile | 4.93–5.5 |
-| 31 | `#e8ff4a` | HGLARE | Hostile Glare | Hostile Signal / light | yellow enemy eyes (moth, beetle, matron, lurker), tyrant crown jewels | hostile | 15.29–17.08 |
+| 31 | `#e8ff4a` | HGLARE | Hostile Glare | Hostile Signal / light | yellow enemy eyes (moth, beetle, matron, lurker) | hostile | 15.29–17.08 |
 | 32 | `#5a0f1c` | HEYE_D | Hostile Signal Deep | Hostile Signal / shadow | sentinel/tyrant pupils, boss bar dark | hostile | 1.23–1.38 |
 | 33 | `#62509a` | GLOOM_D | Gloom Shadow | Gloom Flesh / shadow | gloomling/matron underside | hostile | 2.54–2.84 |
 | 34 | `#8a62c8` | GLOOM | Gloom | Gloom Flesh / base | gloomling/matron body top | hostile | 3.79–4.23 |

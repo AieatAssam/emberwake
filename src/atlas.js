@@ -840,10 +840,11 @@ function drawCharacters() {
     c.fillStyle = HEX.WOOD_D; c.fillRect(24, 45, 16, 3.4); circle(c, 32, 46.6, 2.2, HEX.EMBER_L, OUT, 1.4);
     // hood
     solid(c, (k) => { k.moveTo(15, 31); k.bezierCurveTo(12, 14, 22, 6, 30, 0); k.quadraticCurveTo(38, -3, 41, 4); k.bezierCurveTo(50, 12, 51, 20, 49, 31); k.quadraticCurveTo(32, 37, 15, 31); k.closePath(); }, 14, -1, 50, 34, L, M, D);
-    c.save(); c.beginPath(); c.moveTo(20.5, 29); c.bezierCurveTo(19, 14, 28, 12, 32, 9); c.bezierCurveTo(36, 12, 45, 14, 43.5, 29); c.quadraticCurveTo(32, 34, 20.5, 29); c.closePath();
+    const opening = () => { c.beginPath(); c.moveTo(20.5, 29); c.bezierCurveTo(19, 14, 28, 12, 32, 9); c.bezierCurveTo(36, 12, 45, 14, 43.5, 29); c.quadraticCurveTo(32, 34, 20.5, 29); c.closePath(); };
+    c.save(); opening();
     c.fillStyle = lin(c, 24, 14, 42, 34, [[0, HEX.EMBER_H], [0.4, HEX.SKIN], [1, HEX.SKIN_D]]); c.fill(); c.clip();
     c.fillStyle = HEX.MOSS_D; c.beginPath(); c.moveTo(18, 6); c.lineTo(46, 6); c.lineTo(46, 17); c.lineTo(32, 20); c.lineTo(18, 17); c.fill(); c.restore();
-    c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
+    opening(); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
     bigEye(c, 27, 23, HEX.EMBER, 3.6, 3.8); bigEye(c, 37, 23, HEX.EMBER, 3.6, 3.8);
     c.strokeStyle = OUT; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(22.5, 18.5); c.lineTo(30, 21); c.moveTo(41.5, 18.5); c.lineTo(34, 21); c.stroke();
     c.lineWidth = 1.6; c.beginPath(); c.moveTo(30, 30); c.quadraticCurveTo(33, 30.6, 36, 29); c.stroke();
